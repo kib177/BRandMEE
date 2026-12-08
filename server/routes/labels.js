@@ -89,26 +89,35 @@ router.post('/generate', authMiddleware, async (req, res) => {
             // --- ЦЕНТРИРОВАНИЕ КАРТИНКИ ---
             // Примерная ширина колонки А (40 единиц) в пикселях ≈ 300px
             // Примерная высота строки 3 (60 пт) в пикселях ≈ 80px
-            const colWidthPx = 300;
-            const imgWidth = 160; // Ширина штрихкода
-            const rowHeightPx = 80;
-            const imgHeight = 60; // Высота штрихкода
+           const targetCol = 1; // Колонка A (в getColumn нумерация с 1)
+const targetRow = currentRow + 3; // Нужная строка (нумерация с 1)
 
-            // Вычисляем отступы от левого верхнего угла ячейки
-            const offsetX = (colWidthPx - imgWidth) / 2;
-            const offsetY = (rowHeightPx - imgHeight) / 2;
+const imgWidth = 160;
+const imgHeight = 60;
 
-            worksheet.addImage(imageId, {
-                tl: { 
-                    col: 0, 
-                    row: currentRow + 2,
-                    // 9525 EMU = 1 пиксель (внутренняя система измерений Excel)
-                    nativeColOff: offsetX * 9525, 
-                    nativeRowOff: offsetY * 9525
-                },
-                ext: { width: imgWidth, height: imgHeight }, 
-                editAs: 'oneCell'
-            });
+// 1. Получаем реальные размеры ячейки из листа (или задаем их явно)
+const colUnits = worksheet.getColumn(targetCol).width || 40;
+const rowPoints = worksheet.getRow(targetRow).height || 60;
+
+// 2. Переводим в пиксели (стандартный коэффициент для шрифта Calibri 11pt)
+const colWidthPx = Math.floor(colUnits * 7 + 5);
+const rowHeightPx = Math.floor(rowPoints * (96 / 72)); // 1 пункт = 1.333 пикселя
+
+// 3. Вычисляем отступы в EMU с округлением до целого (1 px = 9525 EMU)
+// Math.max(0, ...) защитит от отрицательных значений, если картинка больше ячейки
+const offsetX = Math.max(0, Math.round(((colWidthPx - imgWidth) / 2) * 9525));
+const offsetY = Math.max(0, Math.round(((rowHeightPx - imgHeight) / 2) * 9525));
+
+worksheet.addImage(imageId, {
+  tl: {
+    col: targetCol - 1, // В addImage индекс колонки начинается с 0
+    row: targetRow - 1, // В addImage индекс строки начинается с 0
+    nativeColOff: offsetX,
+    nativeRowOff: offsetY
+  },
+  ext: { width: imgWidth, height: imgHeight },
+  editAs: 'oneCell'
+});
 
             // Отступ для следующей наклейки (3 строки наклейки + 1 пустая строка)
             currentRow += 3;
