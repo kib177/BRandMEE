@@ -260,7 +260,7 @@
         const t = document.getElementById('srViewTitle');
         t.textContent = `ДЗ ${sr.number ? '№' + sr.number : '#' + sr.id}: ${sr.title}`;
 
-        const statuses = ['draft','submitted','approved','in_progress','done','rejected','cancelled'];
+        const statuses = ['draft', 'approved','in_progress','done', 'cancelled'];
         const statusSel = canManage() && sr.status !== 'done'
             ? `<select id="srStatusSelect" class="status-select">
                    ${statuses.map(s => `<option value="${s}" ${sr.status === s ? 'selected' : ''}>${statusLabel(s)}</option>`).join('')}
