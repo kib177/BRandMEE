@@ -8,7 +8,7 @@ const { authMiddleware, requireRole } = require('../middleware/auth');
 
 router.use(authMiddleware);
 
-const ALLOWED_STATUSES   = ['draft', 'submitted', 'approved', 'in_progress', 'done', 'rejected', 'cancelled'];
+const ALLOWED_STATUSES   = ['draft', 'approved', 'in_progress', 'done', 'cancelled'];
 const ALLOWED_WORK_TYPES = ['Модернизация', 'Дооборудование', 'Новое изделие'];
 const CLOSING            = ['done'];
 const MANAGER_ROLES      = ['admin', 'moderator', 'storekeeper'];
