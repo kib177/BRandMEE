@@ -103,7 +103,6 @@
         <button class="btn btn-outline auth-required storekeeper-only" id="btnEdit" disabled>✏️ Редактировать</button>
         <button class="btn btn-outline" id="btnWriteOff" disabled>📤 Списать</button>
         <button class="btn btn-danger auth-required storekeeper-only" id="btnDeleteSelected" disabled>🗑️ Удалить</button>
-        <button class="btn btn-danger auth-required moderator-only" id="btnDeleteAll">🗑️ Удалить всё</button>
         <button class="btn btn-outline" id="btnItemStats" disabled title="Статистика списаний по выбранной позиции">📊 Статистика списаний</button>
 
         <!-- Ссылка на админ-панель списаний только для админов -->
@@ -222,17 +221,6 @@
         <div class="btn-row">
             <button class="btn btn-outline" id="btnConfirmCancel">Отмена</button>
             <button class="btn btn-danger" id="btnConfirmDelete">🗑️ Удалить</button>
-        </div>
-    </div>
-</div>
-
-<div class="confirm-overlay hidden" id="confirmDeleteAllOverlay">
-    <div class="confirm-box">
-        <h3>⚠️ Удалить ВСЕ записи?</h3>
-        <p>Это действие необратимо.</p>
-        <div class="btn-row">
-            <button class="btn btn-outline" id="btnConfirmDeleteAllCancel">Отмена</button>
-            <button class="btn btn-danger" id="btnConfirmDeleteAll">🗑️ Удалить все</button>
         </div>
     </div>
 </div>
