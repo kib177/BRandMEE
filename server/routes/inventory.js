@@ -66,34 +66,23 @@ router.get('/', authMiddleware, async (req, res) => {
 
     const { search, type_id, equipment, department_id } = req.query;
 
-    // УБРАЛИ JOIN types, оставили только inventory
     let queryBase = `FROM inventory i WHERE 1=1`;
     let countBase = `FROM inventory i WHERE 1=1`;
-    let statsBase = `FROM inventory WHERE 1=1`;
     
     const params = [];       
-    const statsParams = [];  
-    
     let paramCount = 1;
-    let statsParamCount = 1;
 
     // 1. Фильтр по отделу
     if (req.user.role !== 'admin') {
       queryBase += ` AND i.department_id = $${paramCount}`;
       countBase += ` AND i.department_id = $${paramCount}`;
-      statsBase += ` AND department_id = $${statsParamCount}`;
       params.push(req.user.department_id);
-      statsParams.push(req.user.department_id);
       paramCount++;
-      statsParamCount++;
     } else if (department_id) {
       queryBase += ` AND i.department_id = $${paramCount}`;
       countBase += ` AND i.department_id = $${paramCount}`;
-      statsBase += ` AND department_id = $${statsParamCount}`;
       params.push(department_id);
-      statsParams.push(department_id);
       paramCount++;
-      statsParamCount++;
     }
 
     // 2. Поиск
@@ -128,11 +117,7 @@ router.get('/', authMiddleware, async (req, res) => {
       paramCount++;
     }
 
-    // Считаем общее количество
-    const countRes = await pool.query(`SELECT COUNT(*) ${countBase}`, params);
-    const totalItems = parseInt(countRes.rows[0].count, 10);
-
-    // Статистика
+    // ОДИН ЗАПРОС для статистики и подсчета общего количества (без дубликатов переменных)
     const statsRes = await pool.query(`
       SELECT 
         COUNT(*) as total,
@@ -148,7 +133,7 @@ router.get('/', authMiddleware, async (req, res) => {
     const totalItems = parseInt(statsRes.rows[0].total, 10);
     const stats = statsRes.rows[0];
 
-    // Получаем данные (без t.name, только i.* и собираем оборудование)
+    // Получаем данные для текущей страницы (с форматированием даты)
     const queryData = `
       SELECT 
         i.code, i.name, i.model, i.type_id, i.location, i.unit, i.quantity, i.department_id,
@@ -171,7 +156,7 @@ router.get('/', authMiddleware, async (req, res) => {
       totalItems,
       page: page,
       totalPages: Math.ceil(totalItems / limit),
-      stats: statsRes.rows[0]
+      stats: stats
     });
 
   } catch (err) {
