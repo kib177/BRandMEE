@@ -47,11 +47,10 @@ router.post('/generate', authMiddleware, async (req, res) => {
         for (const item of items) {
             // --- СТРОКА 1: Наименование ---
             const row1 = worksheet.getRow(currentRow);
-            row1.height = 50; // Высота 50, чтобы длинный текст переносился
+            row1.height = 50; 
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             cell1.font = { name: 'Calibri', size: 11, bold: true };
-            // Включаем перенос текста (wrapText)
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
@@ -61,7 +60,6 @@ router.post('/generate', authMiddleware, async (req, res) => {
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
             cell2.font = { name: 'Calibri', size: 11 };
-            // Включаем перенос текста (wrapText)
             cell2.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row2.commit();
 
@@ -88,34 +86,17 @@ router.post('/generate', authMiddleware, async (req, res) => {
                 extension: 'png',
             });
 
-            // --- ТОЧНОЕ ЦЕНТРИРОВАНИЕ ---
-           const EMU_PER_PIXEL = 9525;
+            // ИДЕАЛЬНОЕ ПОЗИЦИОНИРОВАНИЕ
+            // col: 0.22 — сдвиг вправо на 22% ширины ячейки (точный центр)
+            // row: currentRow + 1.25 — сдвиг в 3-ю строку (индекс +1) и вниз на 25% (центр по высоте)
+            worksheet.addImage(imageId, {
+                tl: { col: 0.22, row: currentRow + 1.25 }, 
+                ext: { width: 160, height: 60 }, // Размер картинки
+                editAs: 'absolute'               // Фиксируем размер
+            });
 
-// Размеры ячейки в пикселях (при стандартном шрифте)
-const cellWidthPx = 285;  // для width: 40
-const cellHeightPx = 80;  // для height: 60pt (60 * 1.333)
-
-// Размеры штрихкода
-const imgWidthPx = 160;
-const imgHeightPx = 60;
-
-// Автоматический расчет отступов до центра
-const offsetX = Math.round(((cellWidthPx - imgWidthPx) / 2) * EMU_PER_PIXEL);
-const offsetY = Math.round(((cellHeightPx - imgHeightPx) / 2) * EMU_PER_PIXEL);
-
-worksheet.addImage(imageId, {
-    tl: { 
-        col: 0, 
-        row: currentRow + 1, 
-        nativeColOff: offsetX, 
-        nativeRowOff: offsetY 
-    },
-    ext: { width: imgWidthPx, height: imgHeightPx },
-    editAs: 'oneCell'
-});
-
-            // Отступ для следующей наклейки (3 строки)
-            currentRow += 3;
+            // Отступ для следующей наклейки (3 строки + 1 пустая)
+            currentRow += 4;
         }
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
