@@ -1,125 +1,114 @@
-const $ = (s) => document.querySelector(s);
-const API = '/api/write-offs';
-const INVENTORY_API = '/api/inventory';
-const DIR_API = '/api/directories';
-
-let currentStock = 0;
-
-// Загрузка справочника оборудования
-async function loadEquipmentList() {
-  try {
-    const res = await fetch(`${DIR_API}/equipment`);
-    if (!res.ok) throw new Error('Ошибка загрузки оборудования');
-    const equips = await res.json();
-    const select = $('#equipment');
-    select.innerHTML = '<option value="">— Выберите —</option>' +
-      equips.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
-  } catch (e) {
-    console.error('Не удалось загрузить оборудование:', e);
-  }
-}
-
-// Отображение выбранной позиции (по коду из URL)
-async function loadPreselectedItem(code) {
-  try {
-    const headers = {};
+(function() {
     const token = localStorage.getItem('token');
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
+    if (!token) {
+        window.location.href = '/welcome.html';
+        return;
     }
-    const res = await fetch(`${INVENTORY_API}/${encodeURIComponent(code)}`, { headers });
-    if (!res.ok) throw new Error('Позиция не найдена');
-    const item = await res.json();
-    $('#selectedItem').value = `${item.code} – ${item.name} (остаток: ${item.quantity} ${item.unit})`;
-    $('#selectedCode').value = item.code;
-    currentStock = item.quantity;
-    $('#quantity').max = currentStock;
-    $('#quantity').value = '';
-    validateQuantity();
-  } catch (e) {
-    $('#message').textContent = '❌ Ошибка загрузки позиции: ' + e.message;
-  }
-}
 
-function validateQuantity() {
-  const qtyInput = $('#quantity');
-  const submitBtn = $('#submitWriteOff');
-  const val = parseFloat(qtyInput.value);
-  const msgArea = $('#message');
-  if (isNaN(val) || val <= 0) {
-    submitBtn.disabled = true;
-    msgArea.textContent = '';
-    return;
-  }
-  if (val > currentStock) {
-    msgArea.textContent = `❌ Нельзя списать больше, чем есть на складе (${currentStock})`;
-    submitBtn.disabled = true;
-  } else {
-    msgArea.textContent = '';
-    submitBtn.disabled = false;
-  }
-}
+    document.addEventListener('DOMContentLoaded', async () => {
+        // 1. Получаем код позиции из URL (если перешли со склада)
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get('code');
+        
+        if (code) {
+            document.getElementById('selectedCode').value = code;
+            // Загружаем название позиции для красоты
+            try {
+                const res = await fetch(`/api/inventory/${encodeURIComponent(code)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const item = await res.json();
+                    document.getElementById('selectedItem').value = `${item.name} [${item.model || ''}]`;
+                } else {
+                    document.getElementById('selectedItem').value = code;
+                }
+            } catch (e) {
+                document.getElementById('selectedItem').value = code;
+            }
+        }
 
-$('#quantity').addEventListener('input', validateQuantity);
+        // 2. Загружаем список оборудования для выпадающего списка
+        try {
+            const res = await fetch('/api/directories/equipment', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const equips = await res.json();
+                const sel = document.getElementById('equipment');
+                sel.innerHTML = '<option value="">— Выберите —</option>' + 
+                    equips.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+            }
+        } catch (e) {
+            console.error('Ошибка загрузки оборудования', e);
+        }
 
-$('#submitWriteOff').addEventListener('click', async () => {
-  const item_code = $('#selectedCode').value;
-  const quantity = parseFloat($('#quantity').value);
-  const equipment_id = $('#equipment').value;
-  const requested_by = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : 'сотрудник';
-  const comment = $('#comment').value.trim();
+        // 3. Обработка отправки формы
+        const form = document.getElementById('writeoffForm'); // Если это форма
+        const btn = document.getElementById('submitWriteOff');
+        const msgEl = document.getElementById('message');
 
-  if (!item_code || !quantity || quantity <= 0) {
-    $('#message').textContent = 'Выберите позицию и укажите количество';
-    return;
-  }
-  if (!equipment_id) {
-    $('#message').textContent = '❌ Укажите оборудование, на которое выполняется списание';
-    return;
-  }
-  if (quantity > currentStock) {
-    $('#message').textContent = `❌ Количество превышает остаток (${currentStock})`;
-    return;
-  }
+        // Если обернуто в форму, перехватываем submit, иначе вешаем на кнопку
+        const handleSubmit = async (e) => {
+            if (e) e.preventDefault();
+            
+            const qty = parseFloat(document.getElementById('quantity').value);
+            const equipId = document.getElementById('equipment').value;
+            const comment = document.getElementById('comment').value;
+            const itemCode = document.getElementById('selectedCode').value;
 
-  try {
-    const res = await fetch(API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item_code, equipment_id, quantity, requested_by, comment })
+            if (!qty || qty <= 0) {
+                msgEl.textContent = 'Укажите корректное количество';
+                msgEl.style.color = 'red';
+                return;
+            }
+            if (!equipId) {
+                msgEl.textContent = 'Выберите оборудование';
+                msgEl.style.color = 'red';
+                return;
+            }
+
+            msgEl.textContent = 'Отправка...';
+            msgEl.style.color = '#333';
+
+            try {
+                const res = await fetch('/api/write-offs', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}` // КРИТИЧЕСКИ ВАЖНО! Теперь сервер вас узнает
+                    },
+                    body: JSON.stringify({
+                        item_code: itemCode,
+                        quantity: qty,
+                        equipment_id: parseInt(equipId),
+                        comment: comment
+                        // requested_by больше не передаем, сервер берет имя из токена!
+                    })
+                });
+
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    throw new Error(data.error || 'Ошибка сервера');
+                }
+
+                msgEl.textContent = '✅ Заявка на списание успешно создана!';
+                msgEl.style.color = 'green';
+                
+                // Возвращаем пользователя на главную через 1.5 секунды
+                setTimeout(() => { window.location.href = '/index.html'; }, 1500);
+
+            } catch (err) {
+                msgEl.textContent = '❌ ' + err.message;
+                msgEl.style.color = 'red';
+            }
+        };
+
+        if (form) {
+            form.addEventListener('submit', handleSubmit);
+        } else if (btn) {
+            btn.addEventListener('click', handleSubmit);
+        }
     });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || 'Ошибка сервера');
-    }
-    $('#message').textContent = '✅ Заявка отправлена';
-    // Очищаем только количество и комментарий, позиция остаётся
-    $('#quantity').value = '';
-    $('#comment').value = '';
-    currentStock = 0; // чтобы не было повторной отправки с тем же количеством без перевыбора
-  } catch(e) {
-    $('#message').textContent = '❌ ' + e.message;
-  }
-});
-
-// Автоподстановка позиции из URL
-const urlParams = new URLSearchParams(window.location.search);
-const preselectedCode = urlParams.get('code');
-
-(async function init() {
-  await loadEquipmentList();
-  if (preselectedCode) {
-    await loadPreselectedItem(preselectedCode);
-  } else {
-    $('#message').textContent = 'Позиция не указана. Вернитесь на склад и выберите позицию для списания.';
-  }
-
-  // Подставляем имя текущего пользователя (если он авторизован)
-  if (typeof currentUser !== 'undefined' && currentUser) {
-    const requesterField = document.getElementById('requestedBy');
-    if (requesterField) {
-      requesterField.value = currentUser.display_name || currentUser.username;
-      requesterField.readOnly = true;   // чтобы не изменяли
-    }
-  }
 })();
