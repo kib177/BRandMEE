@@ -61,27 +61,30 @@ function resolveDepartment(req, res, next) {
 // ---------- GET / (все позиции) ----------
 router.get('/', authMiddleware, async (req, res) => {
   try {
-    // 1. Явно приводим page и limit к числам, чтобы база не ругалась
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 50;
     const offset = (page - 1) * limit;
 
     const { search, type_id, equipment, department_id } = req.query;
 
-    let queryBase = 'FROM inventory i LEFT JOIN equipment e ON i.equipment_id = e.id LEFT JOIN types t ON i.type_id = t.id WHERE 1=1';
-    let countBase = 'FROM inventory i LEFT JOIN equipment e ON i.equipment_id = e.id LEFT JOIN types t ON i.type_id = t.id WHERE 1=1';
+    // ИСПРАВЛЕНО: Убрали i.equipment_id, используем подзапрос для сбора названий оборудования
+    let queryBase = `FROM inventory i LEFT JOIN types t ON i.type_id = t.id WHERE 1=1`;
+    let countBase = `FROM inventory i WHERE 1=1`;
+    let statsBase = `FROM inventory WHERE 1=1`;
     
     const params = [];
     let paramCount = 1;
 
-    // Фильтр по отделу (для всех, кроме админа)
+    // Фильтр по отделу
     if (req.user.role !== 'admin') {
       queryBase += ` AND i.department_id = $${paramCount++}`;
       countBase += ` AND i.department_id = $${paramCount++}`;
+      statsBase += ` AND department_id = $${paramCount++}`;
       params.push(req.user.department_id);
     } else if (department_id) {
       queryBase += ` AND i.department_id = $${paramCount++}`;
       countBase += ` AND i.department_id = $${paramCount++}`;
+      statsBase += ` AND department_id = $${paramCount++}`;
       params.push(department_id);
     }
 
@@ -100,19 +103,27 @@ router.get('/', authMiddleware, async (req, res) => {
       params.push(type_id);
     }
 
-    // Фильтр по оборудованию
+    // Фильтр по оборудованию (через EXISTS, так как связь в отдельной таблице)
     if (equipment) {
-      queryBase += ` AND e.name ILIKE $${paramCount++}`;
-      countBase += ` AND e.name ILIKE $${paramCount++}`;
+      queryBase += ` AND EXISTS (
+        SELECT 1 FROM inventory_equipment ie 
+        JOIN equipment eq ON ie.equipment_id = eq.id 
+        WHERE ie.inventory_code = i.code AND ie.department_id = i.department_id AND eq.name ILIKE $${paramCount}
+      )`;
+      countBase += ` AND EXISTS (
+        SELECT 1 FROM inventory_equipment ie 
+        JOIN equipment eq ON ie.equipment_id = eq.id 
+        WHERE ie.inventory_code = i.code AND ie.department_id = i.department_id AND eq.name ILIKE $${paramCount}
+      )`;
       params.push(`%${equipment}%`);
+      paramCount++;
     }
 
     // Считаем общее количество
     const countRes = await pool.query(`SELECT COUNT(*) ${countBase}`, params);
     const totalItems = parseInt(countRes.rows[0].count, 10);
 
-    // Запрос статистики для верхних карточек (используем те же параметры, что и для countBase)
-    // Важно: здесь мы не используем LIMIT/OFFSET, поэтому передаем только params
+    // Статистика
     const statsRes = await pool.query(`
       SELECT 
         COUNT(*) as total,
@@ -122,14 +133,21 @@ router.get('/', authMiddleware, async (req, res) => {
         COALESCE(SUM(quantity) FILTER (WHERE unit = 'ШТ'), 0) as qty_pcs,
         COUNT(*) FILTER (WHERE unit = 'М') as total_m,
         COALESCE(SUM(quantity) FILTER (WHERE unit = 'М'), 0) as qty_m
-      ${countBase.replace('WHERE 1=1', 'WHERE 1=1')} -- Используем ту же базу, что и для count
+      ${statsBase}
     `, params);
 
-    // Получаем данные для текущей страницы (добавляем limit и offset)
-    const queryData = `SELECT i.*, e.name as equipment_name, t.name as type_name 
-                       ${queryBase} 
-                       ORDER BY i.code ASC 
-                       LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
+    // Получаем данные (собираем оборудование через STRING_AGG)
+    const queryData = `
+      SELECT i.*, t.name as type_name,
+      (
+        SELECT STRING_AGG(eq.name, ', ') 
+        FROM inventory_equipment ie 
+        JOIN equipment eq ON ie.equipment_id = eq.id 
+        WHERE ie.inventory_code = i.code AND ie.department_id = i.department_id
+      ) as equipment_name
+      ${queryBase} 
+      ORDER BY i.code ASC 
+      LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
     
     const dataParams = [...params, limit, offset];
     const result = await pool.query(queryData, dataParams);
@@ -144,7 +162,6 @@ router.get('/', authMiddleware, async (req, res) => {
 
   } catch (err) {
     console.error('Ошибка получения инвентаря:', err);
-    // Отправляем текст ошибки на фронтенд, чтобы было видно, что именно упало
     res.status(500).json({ error: 'Ошибка сервера: ' + err.message });
   }
 });
