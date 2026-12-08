@@ -77,14 +77,15 @@ if (dateFromEl) {
     }
 
     function renderMetrics(metrics) {
-        const set = (id, val) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = val;
-        };
-        set('metricTotalCount', metrics.total_count ?? 0);
-        set('metricTotalQty', metrics.total_qty ?? 0);
-        set('metricAvg', (metrics.avg_per_day ?? 0).toFixed(2));
-    }
+    const set = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+    set('metricTotalCount', metrics.total_count ?? 0);
+    set('metricTotalQty', metrics.total_qty ?? 0);
+    // ИСПРАВЛЕНИЕ: оборачиваем в Number(), чтобы избежать ошибки, если пришла строка
+    set('metricAvg', Number(metrics.avg_per_day ?? 0).toFixed(2));
+}
 
     function renderCharts(data) {
         if (typeof Chart === 'undefined') {
