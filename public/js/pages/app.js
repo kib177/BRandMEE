@@ -214,7 +214,7 @@ async function openBulkWriteOffModal(codes) {
     tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Загрузка...</td></tr>';
     overlay.classList.remove('hidden');
 
-    // 1. Загружаем оборудование (если ещё не загружено)
+    // 1. Загружаем оборудование
     if (equipSelect.options.length <= 1) {
         try {
             const res = await fetch('/api/directories/equipment', {
@@ -233,6 +233,9 @@ async function openBulkWriteOffModal(codes) {
     for (const code of codes) {
         const item = inventory.find(i => i.code === code);
         if (!item) continue;
+
+        // Если на складе 0 или меньше, блокируем ввод
+        const isOutOfStock = item.quantity <= 0;
         
         html += `
             <tr>
@@ -242,8 +245,9 @@ async function openBulkWriteOffModal(codes) {
                 </td>
                 <td>
                     <input type="number" class="bulk-qty-input" data-code="${item.code}" 
-                           value="1" min="0.01" max="${item.quantity}" step="0.01"
-                           style="width: 80px; padding: 0.3rem; text-align: center;">
+                           value="${isOutOfStock ? 0 : 1}" min="${isOutOfStock ? 0 : 0.01}" max="${item.quantity}" step="0.01"
+                           style="width: 80px; padding: 0.3rem; text-align: center;" ${isOutOfStock ? 'disabled' : ''}>
+                    <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Доступно: ${item.quantity}</div>
                 </td>
                 <td>${escapeHtml(item.unit)}</td>
             </tr>
@@ -251,11 +255,10 @@ async function openBulkWriteOffModal(codes) {
     }
     tbody.innerHTML = html;
     
-    // Очищаем поля
     document.getElementById('bulkWriteOffComment').value = '';
 }
 
-// Обработчики кнопок модалки (добавьте в bindEvents)
+// Обработчики кнопок (добавьте это в bindEvents или в конец файла)
 document.getElementById('btnCloseBulkWriteOff').onclick = () => {
     document.getElementById('bulkWriteOffOverlay').classList.add('hidden');
 };
@@ -272,14 +275,28 @@ document.getElementById('btnSubmitBulkWriteOff').onclick = async () => {
         return;
     }
 
-    const inputs = document.querySelectorAll('.bulk-qty-input');
+    const inputs = document.querySelectorAll('.bulk-qty-input:not([disabled])');
     const items = [];
+    let hasInvalidQty = false;
     
     for (const input of inputs) {
         const qty = parseFloat(input.value);
+        const maxQty = parseFloat(input.max);
+        
+        if (qty > maxQty) {
+            hasInvalidQty = true;
+            input.style.borderColor = 'red';
+            break;
+        }
+
         if (qty > 0) {
             items.push({ code: input.dataset.code, quantity: qty });
         }
+    }
+
+    if (hasInvalidQty) {
+        showToast('Количество превышает остаток на складе!', 'error');
+        return;
     }
 
     if (items.length === 0) {
@@ -301,18 +318,24 @@ document.getElementById('btnSubmitBulkWriteOff').onclick = async () => {
             body: JSON.stringify({ items, equipment_id: parseInt(equipId), comment })
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Ошибка');
+        // Читаем ответ сервера
+        const data = await res.json().catch(() => ({}));
+        
+        if (!res.ok) {
+            // Показываем ту самую ошибку 400, которую прислал сервер (например, "Позиция не найдена")
+            throw new Error(data.error || 'Ошибка при списании');
+        }
 
         showToast(`✅ Создано заявок: ${data.count}`, 'success');
         document.getElementById('bulkWriteOffOverlay').classList.add('hidden');
         
-        // Снимаем галочки
+        // Снимаем галочки в таблице
         document.querySelectorAll('.row-selector').forEach(cb => cb.checked = false);
-        updateActionButtons();
+        if (typeof updateActionButtons === 'function') updateActionButtons();
 
     } catch (err) {
-        showToast(err.message, 'error');
+        // Ярко показываем ошибку
+        alert('Ошибка списания:\n\n' + err.message);
     } finally {
         btn.disabled = false;
         btn.textContent = '📤 Отправить заявку';
