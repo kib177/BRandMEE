@@ -223,52 +223,44 @@
         flex-shrink: 0;
     }
     
-bulkWriteOffOverlay .modal {
-        width: 95% !important;
-        padding: 1rem !important;
-        max-height: 90vh;
-        display: flex;
-        flex-direction: column;
-    }
-
-    /* Заголовок (чтобы не налезал на крестик) */
-    #bulkWriteOffOverlay .modal h2 {
-        font-size: 1.1rem;
-        padding-right: 30px;
-        margin-bottom: 0.8rem;
-    }
-
-    /* Блок с таблицей (делаем прокручиваемым) */
-    #bulkWriteOffOverlay .table-wrapper {
-        max-height: 180px; /* Ограничиваем высоту, чтобы было видно поля ниже */
-        overflow-y: auto;
-        margin-bottom: 0.8rem;
-    }
-
-    /* Уменьшаем шрифт в таблице */
-    #bulkWriteOffOverlay table th,
-    #bulkWriteOffOverlay table td {
-        font-size: 0.75rem;
-        padding: 0.4rem 0.3rem;
-    }
-
-    /* Поле ввода количества */
-    #bulkWriteOffOverlay .bulk-qty-input {
-        width: 60px !important;
-        padding: 0.2rem !important;
-        font-size: 0.85rem;
-    }
-
-    /* Кнопки внизу (ставим друг под другом) */
-    #bulkWriteOffOverlay .form-actions {
-        display: flex;
-        flex-direction: column-reverse; /* Кнопка "Отправить" будет сверху */
-        gap: 0.5rem;
+ #bulkWriteOffOverlay .table-wrapper {
+        width: 100%;
+        overflow-x: hidden; /* Убираем горизонтальный свайп */
     }
     
-    #bulkWriteOffOverlay .form-actions .btn {
-        width: 100%;
-        margin: 0;
+    #bulkWriteOffOverlay .table-wrapper table {
+        min-width: 100% !important; 
+        width: 100% !important;
+        table-layout: fixed; /* Жестко фиксируем ширину колонок */
+    }
+
+    /* Заставляем текст переноситься, а не вылезать за края */
+    #bulkWriteOffOverlay table th,
+    #bulkWriteOffOverlay table td {
+        white-space: normal !important; 
+        word-break: break-word;
+        padding: 0.3rem 0.1rem;
+        font-size: 0.75rem;
+    }
+    
+    /* Жестко задаем проценты ширины колонок */
+    /* Колонка 1: Позиция (55%) */
+    #bulkWriteOffOverlay table th:nth-child(1),
+    #bulkWriteOffOverlay table td:nth-child(1) { width: 55%; }
+    
+    /* Колонка 2: Количество (25%) */
+    #bulkWriteOffOverlay table th:nth-child(2),
+    #bulkWriteOffOverlay table td:nth-child(2) { width: 25%; text-align: center; }
+    
+    /* Колонка 3: Ед. изм. (20%) */
+    #bulkWriteOffOverlay table th:nth-child(3),
+    #bulkWriteOffOverlay table td:nth-child(3) { width: 20%; text-align: center; }
+
+    /* Уменьшаем поле ввода, чтобы оно влезло в 25% */
+    #bulkWriteOffOverlay .bulk-qty-input {
+        width: 45px !important;
+        padding: 0.2rem !important;
+        text-align: center;
     }
 }
 
