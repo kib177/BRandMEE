@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const ExcelJS = require('exceljs');
+const bwipjs = require('bwip-js');
 const pool = require('../db');
 const { authMiddleware } = require('../middleware/auth');
 
@@ -15,7 +16,7 @@ router.get('/items', authMiddleware, async (req, res) => {
     }
 });
 
-// 2. Генерация наклеек (текстовый штрихкод)
+// 2. Генерация наклеек
 router.post('/generate', authMiddleware, async (req, res) => {
     try {
         const { codes } = req.body;
@@ -38,7 +39,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet('Наклейки');
 
-        // Жестко задаем ширину колонки А
+        // Ширина колонки А = 40
         worksheet.getColumn(1).width = 40;
 
         let currentRow = 1;
@@ -49,7 +50,8 @@ router.post('/generate', authMiddleware, async (req, res) => {
             row1.height = 40; 
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
-            cell1.font = { name: 'Calibri', size: 12, bold: true };
+            cell1.font = { name: 'Calibri', size: 11, bold: true };
+            // Перенос текста и центрирование
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
@@ -59,28 +61,43 @@ router.post('/generate', authMiddleware, async (req, res) => {
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
             cell2.font = { name: 'Calibri', size: 11 };
+            // Перенос текста и центрирование
             cell2.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row2.commit();
 
-            // --- СТРОКА 3: Текстовый Штрихкод ---
+            // --- СТРОКА 3: Штрихкод ---
             const row3 = worksheet.getRow(currentRow + 2);
             row3.height = 60; 
-            const cell3 = row3.getCell(1);
-            
-            // Оборачиваем в * для формата Code 39
-            cell3.value = `*${item.code}*`; 
-            
-            // Указываем шрифт штрихкода и большой размер
-            // Если у пользователя не установлен шрифт "Code 39", 
-            // он увидит просто текст "*S1000079*"
-            cell3.font = { name: 'Code 39', size: 36 }; 
-            
-            // Центрируем
-            cell3.alignment = { vertical: 'middle', horizontal: 'center', wrapText: false };
+            row3.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
             row3.commit();
 
-            // Отступ для следующей наклейки
-            currentRow += 4;
+            // Генерируем картинку со штрихкодом (без белых полей)
+            const barcodeBuffer = await bwipjs.toBuffer({
+                bcid: 'code128',
+                text: item.code,
+                scale: 2,              
+                height: 10,            
+                includetext: false,
+                backgroundcolor: 'FFFFFF',
+                paddingwidth: 0,       
+                paddingheight: 0       
+            });
+
+            const imageId = workbook.addImage({
+                buffer: barcodeBuffer,
+                extension: 'png',
+            });
+
+            // Вставляем картинку строго в 3-ю ячейку (row: currentRow + 2, col: 0)
+            // Никаких хитрых сдвигов (nativeColOff) — только жесткая привязка к ячейке.
+            worksheet.addImage(imageId, {
+                tl: { col: 0, row: currentRow + 2 }, // Верхний левый угол ячейки А3
+                ext: { width: 160, height: 40 },     // Размер картинки в пикселях
+                editAs: 'oneCell'                    // Привязать к ячейке
+            });
+
+            // Отступ для следующей наклейки (3 строки наклейки + 1 пустая)
+            currentRow += 3;
         }
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
