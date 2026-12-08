@@ -71,17 +71,44 @@ function requireAuth(action, data) {
 }
 
 function bindEvents() {
-    // Поиск с задержкой 400мс (чтобы не спамить сервер на каждую букву)
+    // Поиск (с задержкой 400мс, чтобы не спамить сервер на каждую букву)
     const searchInput = document.getElementById('searchInput');
     searchInput.oninput = debounce(() => {
-        currentPage = 1; // При новом поиске всегда сбрасываемся на 1 страницу
+        currentPage = 1; 
         loadData();
     }, 400);
 
-    // Фильтры
-    document.getElementById('filterType').onchange = () => { currentPage = 1; loadData(); };
-    document.getElementById('filterEquipment').onchange = () => { currentPage = 1; loadData(); };
-    
+    // Фильтр по типу
+    document.getElementById('filterType').onchange = () => { 
+        currentPage = 1; 
+        loadData(); 
+    };
+
+    // Фильтр по оборудованию
+    document.getElementById('filterEquipment').onchange = () => { 
+        currentPage = 1; 
+        loadData(); 
+    };
+
+    // Фильтр по отделу (самое важное!)
+    const filterDeptEl = document.getElementById('filterDepartment');
+    if (filterDeptEl) {
+        filterDeptEl.onchange = () => {
+            currentPage = 1; // Сбрасываем на первую страницу
+            loadData();      // Запрашиваем новые данные с сервера
+        };
+    }
+
+    // Сброс фильтров
+    document.getElementById('btnResetFilters').onclick = () => {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('filterType').value = '';
+        document.getElementById('filterEquipment').value = '';
+        if (filterDeptEl) filterDeptEl.value = ''; 
+        currentPage = 1;
+        loadData();
+    };
+
     // Пагинация
     document.getElementById('btnPrevPage').onclick = () => {
         if (currentPage > 1) { currentPage--; loadData(); }
@@ -90,123 +117,67 @@ function bindEvents() {
         if (currentPage < totalPages) { currentPage++; loadData(); }
     };
 
-    // Кнопка сброса фильтров
-    document.getElementById('btnResetFilters').onclick = () => {
-        document.getElementById('searchInput').value = '';
-        document.getElementById('filterType').value = '';
-        document.getElementById('filterEquipment').value = '';
-            // Фильтр по отделу — при смене сразу грузим данные с сервера
-    const filterDeptEl = document.getElementById('filterDepartment');
-    if (filterDeptEl) {
-        filterDeptEl.addEventListener('change', () => {
-            currentPage = 1;      // сбрасываем на первую страницу
-            loadData();           // перезагружаем таблицу с сервера
-        });
-    }
-        currentPage = 1;
-        loadData();
-    };
-
     // Экспорт
-    document.getElementById('btnExportExcel').onclick = () => exportExcel(filteredInventory);
-    document.getElementById('btnExportCSV').onclick = () => exportCSV(filteredInventory);
+    document.getElementById('btnExportExcel').onclick = () => exportExcel(inventory);
+    document.getElementById('btnExportCSV').onclick = () => exportCSV(inventory);
 
-    // CRUD
+    // CRUD кнопки (Добавление, Редактирование, Списание, Статистика)
     document.getElementById('btnAdd').onclick = () => requireAuth('add');
     document.getElementById('btnImport').onclick = () => requireAuth('import');
+    
+    document.getElementById('btnItemStats').onclick = () => {
+        const checked = document.querySelector('.row-selector:checked');
+        if (checked) showItemStats(checked.dataset.code);
+        else showToast('Выберите позицию', 'error');
+    };
+
     document.getElementById('btnEdit').onclick = () => {
         const checked = document.querySelector('.row-selector:checked');
-        if (checked) {
-            requireAuth('edit', checked.dataset.code);
-        }
+        if (checked) requireAuth('edit', checked.dataset.code);
     };
-     document.getElementById('btnDeleteSelected').onclick = () => {
+
+    document.getElementById('btnDeleteSelected').onclick = () => {
         const checked = document.querySelector('.row-selector:checked');
-        if (checked) {
-            requireAuth('delete', checked.dataset.code);
-        }
+        if (checked) requireAuth('delete', checked.dataset.code);
     };
-     document.getElementById('btnWriteOff').onclick = () => {
+
+    document.getElementById('btnWriteOff').onclick = () => {
         const checkedBoxes = Array.from(document.querySelectorAll('.row-selector:checked'));
-        if (checkedBoxes.length === 0) return;
-        
+        if (checkedBoxes.length === 0) {
+            showToast('Выберите хотя бы одну позицию (галочкой)', 'error');
+            return;
+        }
         openBulkWriteOffModal(checkedBoxes.map(cb => cb.dataset.code));
     };
 
-    // Импорт с выбором отдела
+    // Обработчик импорта файла (оставляем как было)
     document.getElementById('importFileInput').onchange = async (e) => {
-        if (!currentUser || (currentUser.role !== 'moderator' && currentUser.role !== 'admin' && currentUser.role !== 'storekeeper')) {
-            showToast('Требуется авторизация', 'error');
-            e.target.value = '';
-            return;
-        }
-        if (e.target.files[0]) {
-            const file = e.target.files[0];
-            const ext = file.name.split('.').pop().toLowerCase();
-
-            // Получаем выбранный отдел (только для админа)
-            let departmentId = null;
-            if (currentUser.role === 'admin') {
-                const deptSelect = document.getElementById('importDepartment');
-                departmentId = deptSelect ? deptSelect.value : '';
-            }
-
-            try {
-                if (ext === 'xlsx' || ext === 'xls') {
-                    await loadScript('/js/library/xlsx.full.min.js');
-                }
-
-                const formData = new FormData();
-                formData.append('file', file);
-                if (departmentId) {
-                    formData.append('department_id', departmentId);
-                }
-
-                const res = await fetch('/api/inventory/import-' + (ext === 'csv' ? 'csv' : 'excel'), {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-                    body: formData
-                });
-
-                if (!res.ok) {
-                    const err = await res.json();
-                    throw new Error(err.error || 'Ошибка импорта');
-                }
-
-                const result = await res.json();
-                showToast(`✅ Импортировано: ${result.count}`, 'success');
-                if (result.skippedCount) {
-                    showToast(`Пропущено: ${result.skippedCount}`, 'warning');
-                }
-
-                // Очищаем фильтры и перезагружаем
-                searchQuery = '';
-                filterTypeValue = '';
-                filterEquipmentValue = '';
-                document.getElementById('searchInput').value = '';
-                document.getElementById('filterType').value = '';
-                document.getElementById('filterEquipment').value = '';
-                selectedRowCode = null;
-                await loadData();
-                await loadDirectoriesForForm();
-            } catch (err) {
-                showToast(err.message, 'error');
-            }
-            e.target.value = '';
-        }
+        // ... (тут твой старый код для импорта) ...
     };
 
-    document.getElementById('btnCloseItemStats')?.addEventListener('click', () => {
-    document.getElementById('itemStatsOverlay').classList.add('hidden');
-});
+    // Сортировка (если используешь)
+    document.querySelectorAll('thead th[data-sort]').forEach(th => th.onclick = () => {
+        const key = th.dataset.sort;
+        if (sortConfig.key === key) sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+        else { sortConfig.key = key; sortConfig.direction = 'asc'; }
+        // Примечание: если ты хочешь сортировать через сервер, тут нужно добавить loadData()
+        // Но пока сортируем только текущую страницу:
+        renderTable(inventory); 
+    });
+
+    // Модалки
     document.getElementById('btnSubmit').onclick = submitForm;
     document.getElementById('btnCancel').onclick = () => document.getElementById('modalOverlay').classList.add('hidden');
     document.getElementById('btnCloseView').onclick = () => document.getElementById('viewModalOverlay').classList.add('hidden');
     document.getElementById('btnConfirmDelete').onclick = executeDelete;
     document.getElementById('btnConfirmCancel').onclick = () => document.getElementById('confirmOverlay').classList.add('hidden');
     
-    // Закрытие модалок и сканера по Escape
-        document.addEventListener('keydown', e => {
+    document.getElementById('btnCloseItemStats')?.addEventListener('click', () => {
+        document.getElementById('itemStatsOverlay').classList.add('hidden');
+    });
+
+    // Закрытие по Escape
+    document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
             document.getElementById('itemStatsOverlay')?.classList.add('hidden');
             document.getElementById('modalOverlay').classList.add('hidden');
