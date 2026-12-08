@@ -89,7 +89,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             // Вставляем картинку идеально по центру 3-й ячейки
             // col: 0.18 (18% отступа слева), row: currentRow + 2.25 (25% отступа сверху)
             worksheet.addImage(imageId, {
-                tl: { col: 0.5, row: currentRow - 5 },
+                tl: { col: 0.2, row: currentRow - 3 },
                 ext: { width: 180, height: 60 }, // Размер штрихкода в пикселях
                 editAs: 'absolute'               // Фиксируем картинку, чтобы не растягивалась
             });
