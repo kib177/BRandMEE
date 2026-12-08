@@ -4,34 +4,39 @@ const pool = require('../db');
 const { authMiddleware, requireRole } = require('../middleware/auth');
 const { sendMail } = require('../mailer');
 
-// Создание заявки (сотрудник)
-router.post('/', async (req, res) => {
+// Создание заявки (теперь только для авторизованных)
+router.post('/', authMiddleware, async (req, res) => {
   try {
     const { item_code, equipment_id, quantity, requested_by, comment } = req.body;
     if (!item_code || quantity == null || quantity <= 0) {
       return res.status(400).json({ error: 'Код позиции и количество обязательны' });
     }
 
-    // Находим позицию по коду (любой отдел, но берём первую попавшуюся)
     const itemRes = await pool.query(
       'SELECT code, name, unit, quantity, department_id FROM inventory WHERE code = $1 LIMIT 1',
       [item_code]
     );
     const item = itemRes.rows[0];
     if (!item) return res.status(404).json({ error: 'Позиция с таким кодом не найдена' });
-    if (quantity > item.quantity) {
-      return res.status(400).json({ error: `Недостаточно на складе. Доступно: ${item.quantity} ${item.unit}` });
+    
+    // Проверка остатков с учетом pending-заявок (чтобы не уйти в минус)
+    const pendingQtyRes = await pool.query(
+      `SELECT COALESCE(SUM(quantity), 0) AS pending_qty 
+       FROM write_offs 
+       WHERE item_code = $1 AND department_id = $2 AND status = 'pending'`,
+      [item_code, item.department_id]
+    );
+    const pendingQty = Number(pendingQtyRes.rows[0].pending_qty);
+    
+    if (quantity > (item.quantity - pendingQty)) {
+      return res.status(400).json({ 
+        error: `Недостаточно свободного остатка. Всего: ${item.quantity}, в ожидании: ${pendingQty}. Доступно: ${item.quantity - pendingQty}` 
+      });
     }
 
-    // Определяем, кто запросил: имя пользователя или то, что пришло в форме
-    let requesterName = 'сотрудник';
-    if (req.user) {
-      requesterName = req.user.display_name || req.user.username || 'сотрудник';
-    } else if (requested_by) {
-      requesterName = requested_by;
-    }
+    // Определяем, кто запросил (берем из токена, а не из тела запроса)
+    const requesterName = req.user.display_name || req.user.username || 'сотрудник';
 
-    // Вставляем заявку с правильным department_id и именем
     const result = await pool.query(`
       INSERT INTO write_offs (item_code, department_id, item_name, equipment_id, quantity, unit, requested_by, comment)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -45,15 +50,19 @@ router.post('/', async (req, res) => {
     if (adminEmails.length > 0) {
       const equipRes = equipment_id ? await pool.query('SELECT name FROM equipment WHERE id = $1', [equipment_id]) : { rows: [] };
       const equipmentName = equipRes.rows[0]?.name || 'не указано';
+      
+      // Экранируем HTML (простая защита от XSS в письмах)
+      const escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      
       const mailHtml = `
         <h3>Новая заявка на списание</h3>
         <table border="1" cellpadding="5" style="border-collapse:collapse;">
-          <tr><td><b>Код</b></td><td>${item_code}</td></tr>
-          <tr><td><b>Наименование</b></td><td>${item.name}</td></tr>
-          <tr><td><b>Количество</b></td><td>${quantity} ${item.unit}</td></tr>
-          <tr><td><b>Оборудование</b></td><td>${equipmentName}</td></tr>
-          <tr><td><b>Запросил</b></td><td>${requesterName}</td></tr>
-          <tr><td><b>Комментарий</b></td><td>${comment || '—'}</td></tr>
+          <tr><td><b>Код</b></td><td>${escapeHtml(item_code)}</td></tr>
+          <tr><td><b>Наименование</b></td><td>${escapeHtml(item.name)}</td></tr>
+          <tr><td><b>Количество</b></td><td>${escapeHtml(quantity)} ${escapeHtml(item.unit)}</td></tr>
+          <tr><td><b>Оборудование</b></td><td>${escapeHtml(equipmentName)}</td></tr>
+          <tr><td><b>Запросил</b></td><td>${escapeHtml(requesterName)}</td></tr>
+          <tr><td><b>Комментарий</b></td><td>${escapeHtml(comment || '—')}</td></tr>
         </table>
         <p>Перейти в <a href="${process.env.APP_URL || 'https://brandmee.site'}/admin-writeoffs.html">админ-панель</a></p>
       `;
@@ -193,71 +202,88 @@ router.get('/item/:code', authMiddleware, async (req, res) => {
     }
 });
 
-// Изменение статуса (админ, модератор, кладовщик)
+// Изменение статуса с защитой от race condition
 router.patch('/:id', authMiddleware, requireRole('admin', 'moderator', 'storekeeper'), async (req, res) => {
+  let client;
   try {
     const { status } = req.body;
     if (!['approved', 'rejected'].includes(status)) {
       return res.status(400).json({ error: 'Статус может быть только approved или rejected' });
     }
 
-    const woRes = await pool.query('SELECT * FROM write_offs WHERE id = $1', [req.params.id]);
+    client = await pool.connect();
+    await client.query('BEGIN');
+
+    // 1. Блокируем строку заявки
+    const woRes = await client.query('SELECT * FROM write_offs WHERE id = $1 FOR UPDATE', [req.params.id]);
     const writeOff = woRes.rows[0];
-    if (!writeOff) return res.status(404).json({ error: 'Запрос не найден' });
+    
+    if (!writeOff) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Запрос не найден' });
+    }
     if (writeOff.status !== 'pending') {
+      await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Можно изменить только ожидающие запросы' });
     }
 
     if (status === 'approved') {
-      // Проверяем наличие на складе
-      const itemRes = await pool.query('SELECT quantity FROM inventory WHERE code = $1 AND department_id = $2', [writeOff.item_code, writeOff.department_id]);
-      if (itemRes.rows.length === 0) return res.status(400).json({ error: 'Позиция на складе уже удалена' });
+      // 2. Блокируем строку инвентаря
+      const itemRes = await client.query(
+        'SELECT quantity FROM inventory WHERE code = $1 AND department_id = $2 FOR UPDATE', 
+        [writeOff.item_code, writeOff.department_id]
+      );
+      
+      if (itemRes.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Позиция на складе уже удалена' });
+      }
       const item = itemRes.rows[0];
       if (item.quantity < writeOff.quantity) {
+        await client.query('ROLLBACK');
         return res.status(400).json({ error: `Недостаточно на складе. Доступно: ${item.quantity}` });
       }
 
-      const client = await pool.connect();
-      try {
-        await client.query('BEGIN');
-        await client.query('UPDATE inventory SET quantity = quantity - $1, updated_at = CURRENT_TIMESTAMP WHERE code = $2 AND department_id = $3',
-          [writeOff.quantity, writeOff.item_code, writeOff.department_id]);
-        await client.query('UPDATE write_offs SET status = $1, resolved_at = CURRENT_TIMESTAMP WHERE id = $2', [status, req.params.id]);
-        await client.query('COMMIT');
-      } catch (e) {
-        await client.query('ROLLBACK');
-        throw e;
-      } finally {
-        client.release();
+      // 3. Обновляем остатки и статус
+      await client.query(
+        'UPDATE inventory SET quantity = quantity - $1, updated_at = CURRENT_TIMESTAMP WHERE code = $2 AND department_id = $3',
+        [writeOff.quantity, writeOff.item_code, writeOff.department_id]
+      );
+      await client.query(
+        'UPDATE write_offs SET status = $1, resolved_at = CURRENT_TIMESTAMP WHERE id = $2', 
+        [status, req.params.id]
+      );
+
+      // 4. Привязываем оборудование (тоже внутри транзакции)
+      if (writeOff.equipment_id) {
+        const existingLink = await client.query(
+          'SELECT 1 FROM inventory_equipment WHERE inventory_code = $1 AND department_id = $2 AND equipment_id = $3',
+          [writeOff.item_code, writeOff.department_id, writeOff.equipment_id]
+        );
+        if (existingLink.rows.length === 0) {
+          await client.query(
+            'INSERT INTO inventory_equipment (inventory_code, department_id, equipment_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+            [writeOff.item_code, writeOff.department_id, writeOff.equipment_id]
+          );
+        }
       }
     } else {
-      await pool.query('UPDATE write_offs SET status = $1, resolved_at = CURRENT_TIMESTAMP WHERE id = $2', [status, req.params.id]);
-    }
-
-    // Если в заявке указано оборудование, добавляем его в связи запчасти (many-to-many)
-if (writeOff.equipment_id) {
-  try {
-    const existingLink = await pool.query(
-      'SELECT 1 FROM inventory_equipment WHERE inventory_code = $1 AND department_id = $2 AND equipment_id = $3',
-      [writeOff.item_code, writeOff.department_id, writeOff.equipment_id]
-    );
-    if (existingLink.rows.length === 0) {
-      await pool.query(
-        'INSERT INTO inventory_equipment (inventory_code, department_id, equipment_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
-        [writeOff.item_code, writeOff.department_id, writeOff.equipment_id]
+      // Для отклонения просто меняем статус
+      await client.query(
+        'UPDATE write_offs SET status = $1, resolved_at = CURRENT_TIMESTAMP WHERE id = $2', 
+        [status, req.params.id]
       );
-      console.log(`Оборудование ${writeOff.equipment_id} добавлено к запчасти ${writeOff.item_code}`);
     }
-  } catch (err) {
-    console.error('Ошибка при добавлении оборудования к запчасти:', err);
-  }
-}
 
+    await client.query('COMMIT');
     res.json({ ok: true });
-    
+
   } catch (err) {
+    if (client) await client.query('ROLLBACK');
     console.error('Ошибка обработки списания:', err);
     res.status(500).json({ error: 'Ошибка обработки списания' });
+  } finally {
+    if (client) client.release();
   }
 });
 
