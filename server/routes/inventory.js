@@ -61,35 +61,31 @@ function resolveDepartment(req, res, next) {
 // ---------- GET / (все позиции) ----------
 router.get('/', authMiddleware, async (req, res) => {
   try {
-    const { page = 1, limit = 50, search, type_id, equipment, department_id } = req.query;
+    // 1. Явно приводим page и limit к числам, чтобы база не ругалась
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 50;
     const offset = (page - 1) * limit;
 
-    // ИСПРАВЛЕНИЕ 1: Добавлен JOIN с таблицей типов (LEFT JOIN types t ON i.type_id = t.id)
+    const { search, type_id, equipment, department_id } = req.query;
+
     let queryBase = 'FROM inventory i LEFT JOIN equipment e ON i.equipment_id = e.id LEFT JOIN types t ON i.type_id = t.id WHERE 1=1';
     let countBase = 'FROM inventory i LEFT JOIN equipment e ON i.equipment_id = e.id LEFT JOIN types t ON i.type_id = t.id WHERE 1=1';
-    let statsBase = 'FROM inventory WHERE 1=1';
     
     const params = [];
-    const statsParams = []; // ИСПРАВЛЕНИЕ 2: Отдельный массив параметров для статистики
     let paramCount = 1;
-    let statsParamCount = 1;
 
-    // 1. Фильтрация по правам доступа (кладовщик видит только свой отдел)
+    // Фильтр по отделу (для всех, кроме админа)
     if (req.user.role !== 'admin') {
       queryBase += ` AND i.department_id = $${paramCount++}`;
       countBase += ` AND i.department_id = $${paramCount++}`;
-      statsBase += ` AND department_id = $${statsParamCount++}`;
       params.push(req.user.department_id);
-      statsParams.push(req.user.department_id);
     } else if (department_id) {
       queryBase += ` AND i.department_id = $${paramCount++}`;
       countBase += ` AND i.department_id = $${paramCount++}`;
-      statsBase += ` AND department_id = $${statsParamCount++}`;
       params.push(department_id);
-      statsParams.push(department_id);
     }
 
-    // 2. Поиск
+    // Поиск
     if (search) {
       queryBase += ` AND (i.code ILIKE $${paramCount} OR i.name ILIKE $${paramCount} OR i.model ILIKE $${paramCount})`;
       countBase += ` AND (i.code ILIKE $${paramCount} OR i.name ILIKE $${paramCount} OR i.model ILIKE $${paramCount})`;
@@ -97,25 +93,26 @@ router.get('/', authMiddleware, async (req, res) => {
       paramCount++;
     }
 
-    // 3. Фильтр по типу
+    // Фильтр по типу
     if (type_id) {
       queryBase += ` AND i.type_id = $${paramCount++}`;
       countBase += ` AND i.type_id = $${paramCount++}`;
       params.push(type_id);
     }
 
-    // 4. Фильтр по оборудованию
+    // Фильтр по оборудованию
     if (equipment) {
       queryBase += ` AND e.name ILIKE $${paramCount++}`;
       countBase += ` AND e.name ILIKE $${paramCount++}`;
       params.push(`%${equipment}%`);
     }
 
-    // 5. Получаем общее количество для пагинации
+    // Считаем общее количество
     const countRes = await pool.query(`SELECT COUNT(*) ${countBase}`, params);
-    const totalItems = parseInt(countRes.rows[0].count);
+    const totalItems = parseInt(countRes.rows[0].count, 10);
 
-    // 6. Получаем статистику (используем statsParams)
+    // Запрос статистики для верхних карточек (используем те же параметры, что и для countBase)
+    // Важно: здесь мы не используем LIMIT/OFFSET, поэтому передаем только params
     const statsRes = await pool.query(`
       SELECT 
         COUNT(*) as total,
@@ -125,10 +122,10 @@ router.get('/', authMiddleware, async (req, res) => {
         COALESCE(SUM(quantity) FILTER (WHERE unit = 'ШТ'), 0) as qty_pcs,
         COUNT(*) FILTER (WHERE unit = 'М') as total_m,
         COALESCE(SUM(quantity) FILTER (WHERE unit = 'М'), 0) as qty_m
-      ${statsBase}
-    `, statsParams);
+      ${countBase.replace('WHERE 1=1', 'WHERE 1=1')} -- Используем ту же базу, что и для count
+    `, params);
 
-    // 7. Получаем сами данные с LIMIT и OFFSET
+    // Получаем данные для текущей страницы (добавляем limit и offset)
     const queryData = `SELECT i.*, e.name as equipment_name, t.name as type_name 
                        ${queryBase} 
                        ORDER BY i.code ASC 
@@ -137,19 +134,18 @@ router.get('/', authMiddleware, async (req, res) => {
     const dataParams = [...params, limit, offset];
     const result = await pool.query(queryData, dataParams);
 
-    // 8. Отдаем JSON
     res.json({
       data: result.rows,
       totalItems,
-      page: parseInt(page),
+      page: page,
       totalPages: Math.ceil(totalItems / limit),
       stats: statsRes.rows[0]
     });
 
   } catch (err) {
     console.error('Ошибка получения инвентаря:', err);
-    // Выводим ошибку в консоль сервера и отправляем пользователю для отладки
-    res.status(500).json({ error: 'Ошибка сервера: ' + err.message }); 
+    // Отправляем текст ошибки на фронтенд, чтобы было видно, что именно упало
+    res.status(500).json({ error: 'Ошибка сервера: ' + err.message });
   }
 });
 
