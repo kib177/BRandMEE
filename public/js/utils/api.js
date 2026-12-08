@@ -17,7 +17,10 @@ async function apiFetch(url, options = {}) {
 
 async function fetchInventory(params = {}) {
   const url = new URL(API_BASE, window.location.origin);
-  Object.entries(params).forEach(([k,v]) => { if (v) url.searchParams.set(k, v); });
+  Object.entries(params).forEach(([k,v]) => { 
+      if (v !== '' && v !== null && v !== undefined) url.searchParams.set(k, v); 
+  });
+  
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${getToken()}` }
   });
