@@ -217,6 +217,12 @@ router.patch('/:id', authMiddleware, requireRole('admin', 'moderator', 'storekee
     // 1. Блокируем строку заявки
     const woRes = await client.query('SELECT * FROM write_offs WHERE id = $1 FOR UPDATE', [req.params.id]);
     const writeOff = woRes.rows[0];
+
+    // ЗАЩИТА: Модератор/кладовщик может работать только со своим отделом
+        if (req.user.role !== 'admin' && req.user.department_id !== writeOff.department_id) {
+            await client.query('ROLLBACK');
+            return res.status(403).json({ error: 'У вас нет прав на обработку заявок другого отдела' });
+        }
     
     if (!writeOff) {
       await client.query('ROLLBACK');
