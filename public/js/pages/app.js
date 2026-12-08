@@ -204,6 +204,121 @@ function updateDate() {
     });
 }
 
+// ========== ЛОГИКА МАССОВОГО СПИСАНИЯ ==========
+
+async function openBulkWriteOffModal(codes) {
+    const overlay = document.getElementById('bulkWriteOffOverlay');
+    const tbody = document.getElementById('bulkWriteOffItemsBody');
+    const equipSelect = document.getElementById('bulkWriteOffEquipment');
+    
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Загрузка...</td></tr>';
+    overlay.classList.remove('hidden');
+
+    // 1. Загружаем оборудование (если ещё не загружено)
+    if (equipSelect.options.length <= 1) {
+        try {
+            const res = await fetch('/api/directories/equipment', {
+                headers: { 'Authorization': `Bearer ${getToken()}` }
+            });
+            if (res.ok) {
+                const equips = await res.json();
+                equipSelect.innerHTML = '<option value="">— Выберите оборудование —</option>' + 
+                    equips.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    // 2. Формируем список выбранных позиций
+    let html = '';
+    for (const code of codes) {
+        const item = inventory.find(i => i.code === code);
+        if (!item) continue;
+        
+        html += `
+            <tr>
+                <td>
+                    <b>${escapeHtml(item.code)}</b><br>
+                    <span style="font-size:0.8rem; color:#555;">${escapeHtml(item.name)}</span>
+                </td>
+                <td>
+                    <input type="number" class="bulk-qty-input" data-code="${item.code}" 
+                           value="1" min="0.01" max="${item.quantity}" step="0.01"
+                           style="width: 80px; padding: 0.3rem; text-align: center;">
+                </td>
+                <td>${escapeHtml(item.unit)}</td>
+            </tr>
+        `;
+    }
+    tbody.innerHTML = html;
+    
+    // Очищаем поля
+    document.getElementById('bulkWriteOffComment').value = '';
+}
+
+// Обработчики кнопок модалки (добавьте в bindEvents)
+document.getElementById('btnCloseBulkWriteOff').onclick = () => {
+    document.getElementById('bulkWriteOffOverlay').classList.add('hidden');
+};
+document.getElementById('btnCancelBulkWriteOff').onclick = () => {
+    document.getElementById('bulkWriteOffOverlay').classList.add('hidden');
+};
+
+document.getElementById('btnSubmitBulkWriteOff').onclick = async () => {
+    const equipId = document.getElementById('bulkWriteOffEquipment').value;
+    const comment = document.getElementById('bulkWriteOffComment').value;
+    
+    if (!equipId) {
+        showToast('Выберите оборудование', 'error');
+        return;
+    }
+
+    const inputs = document.querySelectorAll('.bulk-qty-input');
+    const items = [];
+    
+    for (const input of inputs) {
+        const qty = parseFloat(input.value);
+        if (qty > 0) {
+            items.push({ code: input.dataset.code, quantity: qty });
+        }
+    }
+
+    if (items.length === 0) {
+        showToast('Укажите количество хотя бы для одной позиции', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('btnSubmitBulkWriteOff');
+    btn.disabled = true;
+    btn.textContent = 'Отправка...';
+
+    try {
+        const res = await fetch('/api/write-offs/batch', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${getToken()}`
+            },
+            body: JSON.stringify({ items, equipment_id: parseInt(equipId), comment })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Ошибка');
+
+        showToast(`✅ Создано заявок: ${data.count}`, 'success');
+        document.getElementById('bulkWriteOffOverlay').classList.add('hidden');
+        
+        // Снимаем галочки
+        document.querySelectorAll('.row-selector').forEach(cb => cb.checked = false);
+        updateActionButtons();
+
+    } catch (err) {
+        showToast(err.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '📤 Отправить заявку';
+    }
+};
+
 (async function init() {
     await loadDirectoriesForForm();
     bindEvents();
