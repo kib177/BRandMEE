@@ -11,12 +11,22 @@ var token = localStorage.getItem('token');   // глобальная перем�
 })();
 
 function logout() {
+    const oldToken = token; // Сохраняем токен ДО того, как занулить
     token = null;
     currentUser = null;
-    fetch('/api/auth/logout', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } }).catch(() => {});
+    
+    if (oldToken) {
+        fetch('/api/auth/logout', { 
+            method: 'POST', 
+            headers: { 'Authorization': `Bearer ${oldToken}` } 
+        }).catch(() => {});
+    }
+    
     localStorage.removeItem('token');
     updateAuthUI();
-    window.location.href = '/welcome.html';
+    if (!window.location.pathname.includes('welcome.html')) {
+        window.location.href = '/welcome.html';
+    }
 }
 
 async function checkAuth() {
@@ -38,7 +48,8 @@ async function checkAuth() {
         currentUser = data.user;
         updateAuthUI();
     } catch (e) {
-        logout();
+        // При сетевой ошибке НЕ выкидываем пользователя, просто пишем в консоль
+        console.warn('Ошибка проверки авторизации (возможно, нет сети):', e);
     }
 }
 
