@@ -107,8 +107,11 @@ searchInput.oninput = debounce(() => {
     document.getElementById('btnDeleteSelected').onclick = () => {
         if (selectedRowCode) requireAuth('delete', selectedRowCode);
     };
-    document.getElementById('btnWriteOff').onclick = () => {
-        if (selectedRowCode) window.location.href = `/writeoff.html?code=${encodeURIComponent(selectedRowCode)}`;
+     document.getElementById('btnWriteOff').onclick = () => {
+        const checkedBoxes = Array.from(document.querySelectorAll('.row-selector:checked'));
+        if (checkedBoxes.length === 0) return;
+        
+        openBulkWriteOffModal(checkedBoxes.map(cb => cb.dataset.code));
     };
 
     // Импорт с выбором отдела
