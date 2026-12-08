@@ -50,7 +50,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             row1.height = 50; 
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
-            cell1.font = { name: 'Calibri', size: 13, bold: true };
+            cell1.font = { name: 'Calibri', size: 12, bold: true };
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
