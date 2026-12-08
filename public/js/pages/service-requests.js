@@ -659,5 +659,16 @@
         loadList();
     });
 
-    loadList();
+       // Первичная загрузка: ждем, пока auth.js загрузит пользователя
+    const initPage = () => {
+        // Если пользователь уже загружен (или его нет, но токен есть)
+        if (typeof currentUser !== 'undefined' && currentUser !== null) {
+            loadList();
+        } else {
+            // Если еще грузится, проверяем через 100 мс
+            setTimeout(initPage, 100);
+        }
+    };
+    
+    initPage();
 })();
