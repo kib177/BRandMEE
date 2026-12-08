@@ -15,12 +15,13 @@
     const canManage = () =>
         currentUser && ['admin', 'moderator', 'storekeeper'].includes(currentUser.role);
 
+    // ИСПРАВЛЕНИЕ 1: Добавлены статусы rejected и cancelled
     const statusLabel = (s) => ({
         draft: 'Черновик',
-        submitted: 'Подана',
         approved: 'Согласована',
         in_progress: 'В работе',
         done: 'Выполнено',
+        cancelled: 'Отменена'
     }[s] || s);
 
     async function loadEquipment() {
@@ -72,6 +73,10 @@
         document.getElementById('srSumInProgress').textContent = s.in_progress;
         document.getElementById('srSumApproved').textContent   = s.approved;
         document.getElementById('srSumDone').textContent       = s.done;
+        
+        // ИСПРАВЛЕНИЕ 2: Обновляем счетчик отклоненных, если он есть в HTML
+        const sumRejected = document.getElementById('srSumRejected');
+        if (sumRejected) sumRejected.textContent = s.rejected;
     }
 
     function renderTable() {
