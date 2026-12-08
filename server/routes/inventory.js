@@ -64,74 +64,69 @@ router.get('/', authMiddleware, async (req, res) => {
     const { page = 1, limit = 50, search, type_id, equipment, department_id } = req.query;
     const offset = (page - 1) * limit;
 
-    let queryBase = 'FROM inventory i LEFT JOIN equipment e ON i.equipment_id = e.id WHERE 1=1';
-    let countBase = 'FROM inventory i LEFT JOIN equipment e ON i.equipment_id = e.id WHERE 1=1';
+    // ИСПРАВЛЕНИЕ 1: Добавлен JOIN с таблицей типов (LEFT JOIN types t ON i.type_id = t.id)
+    let queryBase = 'FROM inventory i LEFT JOIN equipment e ON i.equipment_id = e.id LEFT JOIN types t ON i.type_id = t.id WHERE 1=1';
+    let countBase = 'FROM inventory i LEFT JOIN equipment e ON i.equipment_id = e.id LEFT JOIN types t ON i.type_id = t.id WHERE 1=1';
     let statsBase = 'FROM inventory WHERE 1=1';
     
     const params = [];
+    const statsParams = []; // ИСПРАВЛЕНИЕ 2: Отдельный массив параметров для статистики
     let paramCount = 1;
+    let statsParamCount = 1;
 
     // 1. Фильтрация по правам доступа (кладовщик видит только свой отдел)
     if (req.user.role !== 'admin') {
-      const deptCond = ` AND i.department_id = $${paramCount}`;
-      queryBase += deptCond;
-      countBase += deptCond;
-      statsBase += ` AND department_id = $${paramCount}`;
+      queryBase += ` AND i.department_id = $${paramCount++}`;
+      countBase += ` AND i.department_id = $${paramCount++}`;
+      statsBase += ` AND department_id = $${statsParamCount++}`;
       params.push(req.user.department_id);
-      paramCount++;
+      statsParams.push(req.user.department_id);
     } else if (department_id) {
-      // Админ может фильтровать по выбранному отделу
-      const deptCond = ` AND i.department_id = $${paramCount}`;
-      queryBase += deptCond;
-      countBase += deptCond;
-      statsBase += ` AND department_id = $${paramCount}`;
+      queryBase += ` AND i.department_id = $${paramCount++}`;
+      countBase += ` AND i.department_id = $${paramCount++}`;
+      statsBase += ` AND department_id = $${statsParamCount++}`;
       params.push(department_id);
-      paramCount++;
+      statsParams.push(department_id);
     }
 
     // 2. Поиск
     if (search) {
-      const searchCond = ` AND (i.code ILIKE $${paramCount} OR i.name ILIKE $${paramCount} OR i.model ILIKE $${paramCount})`;
-      queryBase += searchCond;
-      countBase += searchCond;
+      queryBase += ` AND (i.code ILIKE $${paramCount} OR i.name ILIKE $${paramCount} OR i.model ILIKE $${paramCount})`;
+      countBase += ` AND (i.code ILIKE $${paramCount} OR i.name ILIKE $${paramCount} OR i.model ILIKE $${paramCount})`;
       params.push(`%${search}%`);
       paramCount++;
     }
 
     // 3. Фильтр по типу
     if (type_id) {
-      const typeCond = ` AND i.type_id = $${paramCount}`;
-      queryBase += typeCond;
-      countBase += typeCond;
+      queryBase += ` AND i.type_id = $${paramCount++}`;
+      countBase += ` AND i.type_id = $${paramCount++}`;
       params.push(type_id);
-      paramCount++;
     }
 
     // 4. Фильтр по оборудованию
     if (equipment) {
-      const equipCond = ` AND e.name ILIKE $${paramCount}`;
-      queryBase += equipCond;
-      countBase += equipCond;
+      queryBase += ` AND e.name ILIKE $${paramCount++}`;
+      countBase += ` AND e.name ILIKE $${paramCount++}`;
       params.push(`%${equipment}%`);
-      paramCount++;
     }
 
     // 5. Получаем общее количество для пагинации
     const countRes = await pool.query(`SELECT COUNT(*) ${countBase}`, params);
     const totalItems = parseInt(countRes.rows[0].count);
 
-    // 6. Получаем статистику (для карточек сверху)
+    // 6. Получаем статистику (используем statsParams)
     const statsRes = await pool.query(`
       SELECT 
         COUNT(*) as total,
         COUNT(*) FILTER (WHERE quantity <= 2) as low,
         MAX(date) as last_date,
         COUNT(*) FILTER (WHERE unit = 'ШТ') as total_pcs,
-        SUM(quantity) FILTER (WHERE unit = 'ШТ') as qty_pcs,
+        COALESCE(SUM(quantity) FILTER (WHERE unit = 'ШТ'), 0) as qty_pcs,
         COUNT(*) FILTER (WHERE unit = 'М') as total_m,
-        SUM(quantity) FILTER (WHERE unit = 'М') as qty_m
+        COALESCE(SUM(quantity) FILTER (WHERE unit = 'М'), 0) as qty_m
       ${statsBase}
-    `, params.slice(0, paramCount - (search || type_id || equipment ? 0 : 0))); // Упрощенно передаем параметры отдела
+    `, statsParams);
 
     // 7. Получаем сами данные с LIMIT и OFFSET
     const queryData = `SELECT i.*, e.name as equipment_name, t.name as type_name 
@@ -153,7 +148,8 @@ router.get('/', authMiddleware, async (req, res) => {
 
   } catch (err) {
     console.error('Ошибка получения инвентаря:', err);
-    res.status(500).json({ error: 'Ошибка сервера' });
+    // Выводим ошибку в консоль сервера и отправляем пользователю для отладки
+    res.status(500).json({ error: 'Ошибка сервера: ' + err.message }); 
   }
 });
 
