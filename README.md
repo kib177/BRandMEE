@@ -1,32 +1,30 @@
 # 📦 Warehouse – Electronics Inventory Management System
 
-A lightweight, self-hosted web application for managing electronic components inventory. Track parts, record write-offs, handle user roles, scan barcodes, and import/export data from Excel or CSV. Built with Node.js, Express, SQLite and vanilla JavaScript.
-
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Version](https://img.shields.io/badge/version-1.1.0-green)
+A lightweight, self-hosted web application for managing electronic components inventory. 
+Track parts, record write-offs, handle user roles, scan barcodes, and import/export data from Excel or CSV. 
+Built with Node.js, Express, PostgreSQL and vanilla JavaScript.
 
 ## ✨ Features
 
 - **Inventory Management** – Add, edit, delete parts with metadata (code, name, model, type, equipment, location, unit, quantity, min. stock).
-- **Write‑Off Requests** – Employees can submit write‑off requests; admins approve or reject them.
-- **Role‑Based Access** – Three roles (`admin`, `moderator`, `viewer`) with different permissions.
+- **Write-Off Requests** – Employees can submit write-off requests; admins approve or reject them.
+- **Role-Based Access** – Four roles (`admin`, `moderator`, `storekeeper`, `user`) with different permissions.
 - **Barcode Scanner** – Use the device camera to scan barcodes and instantly find items (mobile-friendly).
 - **Import & Export** – Import data from Excel (.xlsx) or CSV files; export filtered inventory to Excel or CSV.
 - **Bulk Editing** – Select multiple items and update type, equipment or location in one action.
 - **Change History** – Every modification of an item is logged (old/new values, author, timestamp).
-- **Low‑Stock Alerts** – Set minimum quantity per item; items below that threshold are highlighted and can be filtered.
+- **Low-Stock Alerts** – Set minimum quantity per item; items below that threshold are highlighted and can be filtered.
 - **Attachment Support** – Attach images to inventory items (e.g., photos of labels or storage locations).
-- **Reports** – Visual analytics for write‑offs (charts by month, equipment, top items) and turnover statements.
+- **Reports** – Visual analytics for write-offs (charts by month, equipment, top items) and turnover statements.
 - **Backup & Restore** – Download a database backup or upload a previously saved backup directly from the admin interface.
 - **Responsive Design** – Fully usable on desktops, tablets and phones.
 
 ## 🛠️ Tech Stack
 
-- **Backend:** Node.js, Express, SQLite (via `better-sqlite3`), JWT authentication, `multer` for file uploads.
+- **Backend:** Node.js, Express, PostgreSQL (via `pg`), JWT authentication, `multer` for file uploads, `exceljs` and `bwip-js` for document/barcode generation.
 - **Frontend:** Vanilla HTML, CSS (custom properties, grid/flexbox), JavaScript (modular, no framework).
 - **Libraries:** SheetJS (xlsx) for Excel handling, `html5-qrcode` for barcode scanning, Chart.js for reports.
 - **Security:** Content Security Policy (CSP), JWT with configurable expiration, HTTPS ready, input sanitisation.
-
 
 ## 📁 Структура проекта
 ``` text
@@ -64,16 +62,16 @@ warehouse/
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v16 or later)
+- Node.js (v18 or later)
 - npm
-- (Optional) Git
+- PostgreSQL database
 
 ### Installation
 
 1. **Clone the repository**
    ```bash
-   -git clone https://github.com/yourusername/warehouse.git
-   -cd warehouse
+   git clone https://github.com/yourusername/warehouse.git
+   cd warehouse
    
 2. **Install dependencies**
    ```bash
@@ -82,9 +80,13 @@ warehouse/
 3. **Set environment variables (optional but recommended)**
    Create a .env file in the root directory:
    ```text
-   -PORT=3000
-   -JWT_SECRET=your_very_long_random_secret
- If JWT_SECRET is not set, a default secret is used (change it in production).
+   PORT=3000
+   JWT_SECRET=your_very_long_random_secret
+   DB_HOST=localhost
+   DB_PORT=5432
+   DB_NAME=warehouse
+   DB_USER=postgres
+   DB_PASSWORD=your_db_password
 
 4. **Run the server**
    ```bash
