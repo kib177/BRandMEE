@@ -58,7 +58,6 @@ function resolveDepartment(req, res, next) {
   next();
 }
 
-// ---------- GET / (все позиции) ----------
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const page = parseInt(req.query.page, 10) || 1;
@@ -67,12 +66,13 @@ router.get('/', authMiddleware, async (req, res) => {
 
     const { search, type_id, equipment, department_id } = req.query;
 
-    let queryBase = `FROM inventory i LEFT JOIN types t ON i.type_id = t.id WHERE 1=1`;
+    // УБРАЛИ JOIN types, оставили только inventory
+    let queryBase = `FROM inventory i WHERE 1=1`;
     let countBase = `FROM inventory i WHERE 1=1`;
     let statsBase = `FROM inventory WHERE 1=1`;
     
-    const params = [];       // Параметры для данных и подсчета количества
-    const statsParams = [];  // ОТДЕЛЬНЫЙ массив для карточек статистики
+    const params = [];       
+    const statsParams = [];  
     
     let paramCount = 1;
     let statsParamCount = 1;
@@ -132,7 +132,7 @@ router.get('/', authMiddleware, async (req, res) => {
     const countRes = await pool.query(`SELECT COUNT(*) ${countBase}`, params);
     const totalItems = parseInt(countRes.rows[0].count, 10);
 
-    // Статистика (используем ТОЛЬКО statsParams)
+    // Статистика
     const statsRes = await pool.query(`
       SELECT 
         COUNT(*) as total,
@@ -145,9 +145,9 @@ router.get('/', authMiddleware, async (req, res) => {
       ${statsBase}
     `, statsParams);
 
-    // Получаем данные для текущей страницы
+    // Получаем данные (без t.name, только i.* и собираем оборудование)
     const queryData = `
-      SELECT i.*, t.name as type_name,
+      SELECT i.*,
       (
         SELECT STRING_AGG(eq.name, ', ') 
         FROM inventory_equipment ie 
