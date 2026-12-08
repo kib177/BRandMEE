@@ -39,9 +39,14 @@
             <div class="metric-card"><span>Всего списаний</span><strong id="metricTotalCount">0</strong></div>
             <div class="metric-card"><span>Списано единиц</span><strong id="metricTotalQty">0</strong></div>
             <div class="metric-card"><span>Среднее в день</span><strong id="metricAvg">0</strong></div>
+            <div class="metric-card"><span>Активных отделов</span><strong id="metricDepts">0</strong></div>
         </div>
 
         <!-- Графики -->
+        <div class="card">
+    <h2>Списания по отделам</h2>
+    <div class="chart-container" style="max-height: 300px;"><canvas id="chartDepartments"></canvas></div>
+</div>
         <div class="card">
             <h2>Динамика по дням</h2>
             <div class="chart-container"><canvas id="chartDaily"></canvas></div>
@@ -72,8 +77,15 @@
             <h2>Детализация</h2>
             <div class="table-wrapper">
                 <table class="table-compact" id="detailsTable">
-                    <thead><tr><th>ID</th><th>Дата</th><th>Код</th><th>Наименование</th><th>Кол-во</th><th>Оборудование</th><th>Статус</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Дата</th><th>Код</th><th>Наименование</th><th>Кол-во</th><th>Оборудование</th><th>Статус</th><th>Отдел</th></tr></thead>
                     <tbody></tbody>
+                    <tfoot>
+                <tr style="font-weight: bold; background: #f7f9fb;">
+                    <td colspan="3" style="text-align: right;">ИТОГО:</td>
+                    <td id="tableTotalQty">0</td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
                 </table>
             </div>
         </div>
