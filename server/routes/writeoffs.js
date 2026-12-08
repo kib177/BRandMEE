@@ -132,6 +132,67 @@ router.get('/', authMiddleware, requireRole('admin', 'moderator', 'storekeeper')
   }
 });
 
+// Пакетное создание заявок на списание
+router.post('/batch', authMiddleware, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const { items, equipment_id, comment } = req.body;
+    
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Список позиций пуст' });
+    }
+
+    await client.query('BEGIN');
+    const createdIds = [];
+    
+    // Имя пользователя из токена
+    const requesterName = req.user.display_name || req.user.username || 'сотрудник';
+
+    for (const itemData of items) {
+      const { code, quantity } = itemData;
+      
+      // 1. Проверяем остатки (блокируем строку для безопасности)
+      const itemRes = await client.query(
+        'SELECT name, unit, quantity, department_id FROM inventory WHERE code = $1 LIMIT 1 FOR UPDATE', 
+        [code]
+      );
+      
+      if (itemRes.rows.length === 0) {
+        throw new Error(`Позиция ${code} не найдена`);
+      }
+      
+      const item = itemRes.rows[0];
+      
+      if (quantity <= 0) throw new Error(`Некорректное количество для ${item.name}`);
+      if (quantity > item.quantity) {
+        throw new Error(`Недостаточно на складе для ${item.name}. Доступно: ${item.quantity}`);
+      }
+
+      // 2. Создаем заявку
+      const result = await client.query(`
+        INSERT INTO write_offs (item_code, department_id, item_name, equipment_id, quantity, unit, requested_by, comment, status)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending')
+        RETURNING id
+      `, [code, item.department_id, item.name, equipment_id || null, quantity, item.unit, requesterName, comment || '']);
+      
+      createdIds.push(result.rows[0].id);
+    }
+
+    await client.query('COMMIT');
+    
+    // (Опционально) Здесь можно добавить отправку одного общего письма на почту админам
+    // с перечнем всех списанных позиций.
+
+    res.json({ ok: true, count: createdIds.length });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Ошибка пакетного списания:', err.message);
+    res.status(400).json({ error: err.message || 'Ошибка создания заявок' });
+  } finally {
+    client.release();
+  }
+});
+
 // ---------- GET /api/write-offs/item/:code ----------
 // Статистика списаний по конкретной позиции — доступно всем авторизованным
 router.get('/item/:code', authMiddleware, async (req, res) => {
