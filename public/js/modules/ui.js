@@ -131,19 +131,15 @@ function renderTable(data) {
         tbody.appendChild(tr);
     });
 
+   // Разрешаем множественный выбор
     document.querySelectorAll('.row-selector').forEach(cb => {
-        cb.addEventListener('change', function(e) {
-            if (this.checked) {
-                document.querySelectorAll('.row-selector').forEach(other => {
-                    if (other !== this) other.checked = false;
-                });
-                selectedRowCode = this.dataset.code;
-            } else {
-                selectedRowCode = null;
-            }
+        cb.addEventListener('change', function() {
             updateActionButtons();
         });
     });
+    
+    // Сбрасываем выбранные, если их больше нет в таблице после фильтрации
+    // (этот код можно оставить как есть, он обновит кнопки)
 
     if (selectedRowCode && !data.some(item => item.code === selectedRowCode)) {
         selectedRowCode = null;
@@ -160,15 +156,21 @@ document.querySelectorAll('.code-link').forEach(el => {
 }
 
 function updateActionButtons() {
-    const hasSelection = selectedRowCode !== null;
+    const checkedBoxes = document.querySelectorAll('.row-selector:checked');
+    const count = checkedBoxes.length;
+    const hasSelection = count > 0;
+
     ['btnEdit', 'btnWriteOff', 'btnDeleteSelected', 'btnItemStats'].forEach(id => {
         const btn = document.getElementById(id);
         if (btn) {
-            btn.disabled = !hasSelection;
-            if (hasSelection) {
-                btn.classList.remove('disabled');
+            // Одиночные действия (Редактировать, Статистика) только для 1 записи
+            if (id === 'btnEdit' || id === 'btnItemStats') {
+                btn.disabled = count !== 1;
+                if (count !== 1) btn.classList.add('disabled'); else btn.classList.remove('disabled');
             } else {
-                btn.classList.add('disabled');
+                // Списать и Удалить можно для нескольких
+                btn.disabled = !hasSelection;
+                if (hasSelection) btn.classList.remove('disabled'); else btn.classList.add('disabled');
             }
         }
     });
