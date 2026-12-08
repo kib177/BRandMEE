@@ -67,7 +67,7 @@ if (dateFromEl) {
             if (!res.ok) throw new Error('Ошибка загрузки отчёта');
             currentData = await res.json();
 
-            renderMetrics(currentData.metrics || {});
+            renderMetrics(currentData.metrics || {}, currentData.byDepartment ? currentData.byDepartment.length : 0);
             renderCharts(currentData);
             renderDetails(currentData.details || []);
         } catch (err) {
@@ -76,15 +76,15 @@ if (dateFromEl) {
         }
     }
 
-    function renderMetrics(metrics) {
+    function renderMetrics(metrics, deptsCount = 0) {
     const set = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
     };
     set('metricTotalCount', metrics.total_count ?? 0);
     set('metricTotalQty', metrics.total_qty ?? 0);
-    // ИСПРАВЛЕНИЕ: оборачиваем в Number(), чтобы избежать ошибки, если пришла строка
     set('metricAvg', Number(metrics.avg_per_day ?? 0).toFixed(2));
+    set('metricDepts', deptsCount); // <--- НОВАЯ МЕТРИКА
 }
 
     function renderCharts(data) {
@@ -113,6 +113,22 @@ if (dateFromEl) {
                 options: { responsive: true, maintainAspectRatio: false }
             });
         }
+       
+const deptEl = document.getElementById('chartDepartments');
+if (deptEl && data.byDepartment) {
+    charts.departments = new Chart(deptEl.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: data.byDepartment.map(d => d.department || 'Без отдела'),
+            datasets: [{ 
+                label: 'Списано единиц', 
+                data: data.byDepartment.map(d => d.total_qty),
+                backgroundColor: '#2e86c1'
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y' }
+    });
+}
 
         const monthlyEl = document.getElementById('chartMonthly');
         if (monthlyEl) {
@@ -175,24 +191,33 @@ if (dateFromEl) {
     }
 
     function renderDetails(rows) {
-        const tbody = document.querySelector('#detailsTable tbody');
-        if (!tbody) return;
-        if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="7">Нет данных за выбранный период</td></tr>';
-            return;
-        }
-        tbody.innerHTML = rows.map(r => `
-    <tr>
-        <td>${r.id}</td>
-        <td>${new Date(r.requested_at).toLocaleDateString('ru')}</td>
-        <td>${escapeHtml(r.item_code)}</td>
-        <td>${escapeHtml(r.item_name)}</td>
-        <td>${r.quantity}</td>
-        <td>${escapeHtml(r.equipment_name || '—')}</td>
-        <td>${r.status}</td>
-    </tr>
-`).join('');
+    const tbody = document.querySelector('#detailsTable tbody');
+    const totalEl = document.getElementById('tableTotalQty'); // Элемент итога
+    
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6">Нет данных за выбранный период</td></tr>';
+        if (totalEl) totalEl.textContent = '0';
+        return;
     }
+
+    let totalQty = 0; // Считаем сумму
+
+    tbody.innerHTML = rows.map(r => {
+        totalQty += Number(r.quantity); // Прибавляем к сумме
+        return `
+            <tr>
+                <td>${new Date(r.requested_at).toLocaleDateString('ru')}</td>
+                <td>${escapeHtml(r.item_code)}</td>
+                <td>${escapeHtml(r.item_name)}</td>
+                <td><b>${r.quantity}</b></td>
+                <td>${escapeHtml(r.department_name || '—')}</td>
+                <td>${escapeHtml(r.equipment_name || '—')}</td>
+            </tr>
+        `;
+    }).join('');
+    
+    if (totalEl) totalEl.textContent = totalQty; // Выводим итог
+}
 
     // Привязка кнопок
     const btnLoad = document.getElementById('btnLoad');
