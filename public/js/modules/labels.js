@@ -25,9 +25,11 @@
       return;
     }
     container.innerHTML = items.map(i => {
-      const label = i.model ? `${i.code} – ${i.name} [${i.model}]` : `${i.code} – ${i.name}`;
-      return `<label><input type="checkbox" value="${i.code}"> ${label}</label>`;
-    }).join('');
+    const label = i.model 
+        ? `${escapeHtml(i.code)} – ${escapeHtml(i.name)} [${escapeHtml(i.model)}]` 
+        : `${escapeHtml(i.code)} – ${escapeHtml(i.name)}`;
+    return `<label><input type="checkbox" value="${escapeHtml(i.code)}"> ${label}</label>`;
+}).join('');
   }
 
   document.getElementById('searchItems').addEventListener('input', (e) => {
