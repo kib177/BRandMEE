@@ -67,28 +67,36 @@ router.get('/', authMiddleware, async (req, res) => {
 
     const { search, type_id, equipment, department_id } = req.query;
 
-    // ИСПРАВЛЕНО: Убрали i.equipment_id, используем подзапрос для сбора названий оборудования
     let queryBase = `FROM inventory i LEFT JOIN types t ON i.type_id = t.id WHERE 1=1`;
     let countBase = `FROM inventory i WHERE 1=1`;
     let statsBase = `FROM inventory WHERE 1=1`;
     
-    const params = [];
+    const params = [];       // Параметры для данных и подсчета количества
+    const statsParams = [];  // ОТДЕЛЬНЫЙ массив для карточек статистики
+    
     let paramCount = 1;
+    let statsParamCount = 1;
 
-    // Фильтр по отделу
+    // 1. Фильтр по отделу
     if (req.user.role !== 'admin') {
-      queryBase += ` AND i.department_id = $${paramCount++}`;
-      countBase += ` AND i.department_id = $${paramCount++}`;
-      statsBase += ` AND department_id = $${paramCount++}`;
+      queryBase += ` AND i.department_id = $${paramCount}`;
+      countBase += ` AND i.department_id = $${paramCount}`;
+      statsBase += ` AND department_id = $${statsParamCount}`;
       params.push(req.user.department_id);
+      statsParams.push(req.user.department_id);
+      paramCount++;
+      statsParamCount++;
     } else if (department_id) {
-      queryBase += ` AND i.department_id = $${paramCount++}`;
-      countBase += ` AND i.department_id = $${paramCount++}`;
-      statsBase += ` AND department_id = $${paramCount++}`;
+      queryBase += ` AND i.department_id = $${paramCount}`;
+      countBase += ` AND i.department_id = $${paramCount}`;
+      statsBase += ` AND department_id = $${statsParamCount}`;
       params.push(department_id);
+      statsParams.push(department_id);
+      paramCount++;
+      statsParamCount++;
     }
 
-    // Поиск
+    // 2. Поиск
     if (search) {
       queryBase += ` AND (i.code ILIKE $${paramCount} OR i.name ILIKE $${paramCount} OR i.model ILIKE $${paramCount})`;
       countBase += ` AND (i.code ILIKE $${paramCount} OR i.name ILIKE $${paramCount} OR i.model ILIKE $${paramCount})`;
@@ -96,14 +104,15 @@ router.get('/', authMiddleware, async (req, res) => {
       paramCount++;
     }
 
-    // Фильтр по типу
+    // 3. Фильтр по типу
     if (type_id) {
-      queryBase += ` AND i.type_id = $${paramCount++}`;
-      countBase += ` AND i.type_id = $${paramCount++}`;
+      queryBase += ` AND i.type_id = $${paramCount}`;
+      countBase += ` AND i.type_id = $${paramCount}`;
       params.push(type_id);
+      paramCount++;
     }
 
-    // Фильтр по оборудованию (через EXISTS, так как связь в отдельной таблице)
+    // 4. Фильтр по оборудованию
     if (equipment) {
       queryBase += ` AND EXISTS (
         SELECT 1 FROM inventory_equipment ie 
@@ -123,7 +132,7 @@ router.get('/', authMiddleware, async (req, res) => {
     const countRes = await pool.query(`SELECT COUNT(*) ${countBase}`, params);
     const totalItems = parseInt(countRes.rows[0].count, 10);
 
-    // Статистика
+    // Статистика (используем ТОЛЬКО statsParams)
     const statsRes = await pool.query(`
       SELECT 
         COUNT(*) as total,
@@ -134,9 +143,9 @@ router.get('/', authMiddleware, async (req, res) => {
         COUNT(*) FILTER (WHERE unit = 'М') as total_m,
         COALESCE(SUM(quantity) FILTER (WHERE unit = 'М'), 0) as qty_m
       ${statsBase}
-    `, params);
+    `, statsParams);
 
-    // Получаем данные (собираем оборудование через STRING_AGG)
+    // Получаем данные для текущей страницы
     const queryData = `
       SELECT i.*, t.name as type_name,
       (
