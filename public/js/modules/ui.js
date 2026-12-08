@@ -177,11 +177,15 @@ function updateActionButtons() {
 function updateStats(inventory) {
     const total = inventory.length;
     const low = inventory.filter(i => i.quantity <= 2).length;
-    let last = '—';
+     let last = '—';
     if (inventory.length) {
-        const max = Math.max(...inventory.map(i => parseDate(i.date)));
-        const d = new Date(max);
-        last = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        // ФИЛЬТРУЕМ NaN, чтобы Math.max не ломался
+        const validDates = inventory.map(i => parseDate(i.date)).filter(n => !isNaN(n));
+        if (validDates.length > 0) {
+            const max = Math.max(...validDates);
+            const d = new Date(max);
+            last = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
     }
 
     const pcsItems = inventory.filter(i => i.unit === 'ШТ');
