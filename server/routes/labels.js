@@ -39,7 +39,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet('Наклейки');
 
-        // Жестко задаем ширину колонки А (40 единиц)
+        // Жестко задаем ширину колонки А
         worksheet.getColumn(1).width = 40;
 
         let currentRow = 1;
@@ -47,25 +47,27 @@ router.post('/generate', authMiddleware, async (req, res) => {
         for (const item of items) {
             // --- СТРОКА 1: Наименование ---
             const row1 = worksheet.getRow(currentRow);
-            row1.height = 40; // Ваша высота
+            row1.height = 40; 
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             cell1.font = { name: 'Calibri', size: 12, bold: true };
+            // Перенос текста и выравнивание по центру
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
             // --- СТРОКА 2: Код материала ---
             const row2 = worksheet.getRow(currentRow + 1);
-            row2.height = 30; // Ваша высота
+            row2.height = 30; 
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
             cell2.font = { name: 'Calibri', size: 11 };
+            // Перенос текста и выравнивание по центру
             cell2.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row2.commit();
 
             // --- СТРОКА 3: Штрихкод ---
             const row3 = worksheet.getRow(currentRow + 2);
-            row3.height = 60; // Ваша высота
+            row3.height = 60; 
             row3.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
             row3.commit();
 
@@ -86,41 +88,26 @@ router.post('/generate', authMiddleware, async (req, res) => {
                 extension: 'png',
             });
 
-            // --- ЦЕНТРИРОВАНИЕ КАРТИНКИ ---
-            // Примерная ширина колонки А (40 единиц) в пикселях ≈ 300px
-            // Примерная высота строки 3 (60 пт) в пикселях ≈ 80px
-           const targetCol = 1; // Колонка A (в getColumn нумерация с 1)
-const targetRow = currentRow + 3; // Нужная строка (нумерация с 1)
+            // --- ИДЕАЛЬНОЕ ЦЕНТРИРОВАНИЕ ---
+            // Ширина колонки А (40) ≈ 285 пикселей. Картинка 160 пикселей. Отступ слева = (285-160)/2 = 62.5 px.
+            // Высота строки 3 (60pt) ≈ 80 пикселей. Картинка 60 пикселей. Отступ сверху = (80-60)/2 = 10 px.
+            // Переводим пиксели в микроны (1 px = 9525 EMU):
+            const offsetX = 62.5 * 9525; // 595312
+            const offsetY = 10 * 9525;   // 95250
 
-const imgWidth = 160;
-const imgHeight = 60;
+            worksheet.addImage(imageId, {
+                tl: { 
+                    col: 0, 
+                    row: currentRow + 2,
+                    nativeColOff: offsetX, // Сдвиг вправо для центрирования
+                    nativeRowOff: offsetY   // Сдвиг вниз для центрирования
+                },
+                ext: { width: 160, height: 60 }, // Размер штрихкода
+                editAs: 'oneCell'
+            });
 
-// 1. Получаем реальные размеры ячейки из листа (или задаем их явно)
-const colUnits = worksheet.getColumn(targetCol).width || 40;
-const rowPoints = worksheet.getRow(targetRow).height || 60;
-
-// 2. Переводим в пиксели (стандартный коэффициент для шрифта Calibri 11pt)
-const colWidthPx = Math.floor(colUnits * 7 + 5);
-const rowHeightPx = Math.floor(rowPoints * (96 / 72)); // 1 пункт = 1.333 пикселя
-
-// 3. Вычисляем отступы в EMU с округлением до целого (1 px = 9525 EMU)
-// Math.max(0, ...) защитит от отрицательных значений, если картинка больше ячейки
-const offsetX = Math.max(0, Math.round(((colWidthPx - imgWidth) / 2) * 9525));
-const offsetY = Math.max(0, Math.round(((rowHeightPx - imgHeight) / 2) * 9525));
-
-worksheet.addImage(imageId, {
-  tl: {
-    col: targetCol - 1, // В addImage индекс колонки начинается с 0
-    row: targetRow - 1, // В addImage индекс строки начинается с 0
-    nativeColOff: offsetX,
-    nativeRowOff: offsetY
-  },
-  ext: { width: imgWidth, height: imgHeight },
-  editAs: 'oneCell'
-});
-
-            // Отступ для следующей наклейки (3 строки наклейки + 1 пустая строка)
-            currentRow += 3;
+            // Отступ для следующей наклейки
+            currentRow += 4;
         }
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
