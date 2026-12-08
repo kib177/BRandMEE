@@ -59,16 +59,48 @@ async function loadDirectoriesForForm() {
     console.error('Ошибка загрузки справочников:', err);
   }
   const filterDept = document.getElementById('filterDepartment');
-if (filterDept) {
+  if (filterDept) {
     try {
         const deptRes = await fetch('/api/directories/departments');
         if (deptRes.ok) {
             const depts = await deptRes.json();
             filterDept.innerHTML = '<option value="">🏢 Все отделы</option>' +
                 depts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+            
+            // Вызываем функцию для установки дефолтного отдела
+            setDefaultDepartment();
         }
     } catch (e) {
         console.error('Ошибка загрузки отделов для фильтра', e);
+    }
+  }
+  function setDefaultDepartment() {
+    // Ждем, пока auth.js загрузит данные пользователя (currentUser)
+    if (typeof currentUser === 'undefined' || currentUser === null) {
+        setTimeout(setDefaultDepartment, 200); // проверяем каждые 200 мс
+        return;
+    }
+
+    const filterDept = document.getElementById('filterDepartment');
+    if (!filterDept) return;
+
+    if (currentUser.role === 'admin') {
+        // АДМИН: ищем отдел БРиОЭО и выбираем его по умолчанию
+        const broeoOpt = Array.from(filterDept.options).find(opt => opt.text.includes('БРиОЭО'));
+        if (broeoOpt) {
+            filterDept.value = broeoOpt.value;
+            filterDepartmentValue = broeoOpt.value; // Обновляем глобальную переменную фильтра
+            console.log('Для админа автоматически выбран отдел БРиОЭО');
+        }
+    } else {
+        // НЕ АДМИН (Кладовщик, Модератор): скрываем фильтр и принудительно ставим их отдел
+        filterDept.style.display = 'none';
+        filterDepartmentValue = currentUser.department_id || '';
+    }
+
+    // Перерисовываем таблицу с учетом нового фильтра
+    if (typeof applyFilterAndRender === 'function') {
+        applyFilterAndRender();
     }
 }
   const importDept = document.getElementById('importDepartment');
