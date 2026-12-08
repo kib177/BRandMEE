@@ -181,16 +181,16 @@ if (dateFromEl) {
             return;
         }
         tbody.innerHTML = rows.map(r => `
-            <tr>
-                <td>${r.id}</td>
-                <td>${new Date(r.requested_at).toLocaleDateString('ru')}</td>
-                <td>${r.item_code}</td>
-                <td>${r.item_name}</td>
-                <td>${r.quantity}</td>
-                <td>${r.equipment_name || '—'}</td>
-                <td>${r.status}</td>
-            </tr>
-        `).join('');
+    <tr>
+        <td>${r.id}</td>
+        <td>${new Date(r.requested_at).toLocaleDateString('ru')}</td>
+        <td>${escapeHtml(r.item_code)}</td>
+        <td>${escapeHtml(r.item_name)}</td>
+        <td>${r.quantity}</td>
+        <td>${escapeHtml(r.equipment_name || '—')}</td>
+        <td>${r.status}</td>
+    </tr>
+`).join('');
     }
 
     // Привязка кнопок
