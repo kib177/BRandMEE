@@ -86,6 +86,16 @@ router.put('/:id', authMiddleware, requireRole('admin'), async (req, res) => {
       values.push(email);
     }
     if (role) {
+      // Защита от понижения последнего админа
+      if (role !== 'admin') {
+        const targetUser = await pool.query('SELECT role FROM users WHERE id = $1', [userId]);
+        if (targetUser.rows[0].role === 'admin') {
+          const adminCount = await pool.query("SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin'");
+          if (parseInt(adminCount.rows[0].cnt) <= 1) {
+            return res.status(400).json({ error: 'Нельзя понизить роль последнего администратора' });
+          }
+        }
+      }
       query += `role = $${paramCount++}, `;
       values.push(role);
     }
