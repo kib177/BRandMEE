@@ -20,9 +20,9 @@
     <div class="card">
         <h2>История неисправностей оборудования</h2>
         <div class="equipment-select-wrapper">
-            <input type="text" id="equipmentSearch" placeholder="Поиск оборудования..." autocomplete="off">
-            <select id="equipmentSelect" size="1"></select>
-        </div>
+    <input type="text" id="equipmentSearch" list="equipmentList" placeholder="Поиск оборудования..." autocomplete="off">
+    <datalist id="equipmentList"></datalist>
+</div>
         <div id="selectedEquipment" style="margin-bottom: 1rem; font-weight: 600;"></div>
         <div id="incidentList">
             <p>Выберите оборудование для просмотра истории.</p>
