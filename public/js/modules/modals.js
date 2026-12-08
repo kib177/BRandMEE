@@ -524,17 +524,6 @@ async function executeDelete() {
     $('#confirmOverlay').classList.add('hidden');
 }
 
-function openConfirmDeleteAll() {
-    $('#confirmDeleteAllOverlay').classList.remove('hidden');
-}
-
-async function executeDeleteAll() {
-    await deleteAllItems();
-    $('#confirmDeleteAllOverlay').classList.add('hidden');
-    await loadData();
-    showToast('Всё удалено');
-}
-
 function setSelectWithFallback(selectId, valueId, valueName) {
     const selectEl = document.getElementById(selectId);
     if (!selectEl) return;
