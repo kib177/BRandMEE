@@ -89,27 +89,33 @@ router.post('/generate', authMiddleware, async (req, res) => {
             });
 
             // --- ТОЧНОЕ ЦЕНТРИРОВАНИЕ ---
-            // 1 пиксель = 9525 EMU (внутренние единицы Excel)
-            // Ширина колонки А (40) ≈ 285 пикселей.
-            // Ширина штрихкода = 160 пикселей. 
-            // Отступ слева = (285 - 160) / 2 = 62.5 пикселя. (62.5 * 9525 = 595312)
-            // Высота строки 3 = 60pt (80 пикселей).
-            // Высота штрихкода = 40 пикселей.
-            // Отступ сверху = (80 - 40) / 2 = 20 пикселей. (20 * 9525 = 190500)
+           const EMU_PER_PIXEL = 9525;
 
-            worksheet.addImage(imageId, {
-                tl: { 
-                    col: 0, 
-                    row: currentRow + 1, // ИСПРАВЛЕНИЕ: Индексация с 0, поэтому 3-я строка это +1
-                    nativeColOff: 595312, // ИСПРАВЛЕНИЕ: Точный сдвиг вправо для центра
-                    nativeRowOff: 190500  // Точный сдвиг вниз для центра
-                },
-                ext: { width: 160, height: 40 }, // Размер картинки
-                editAs: 'oneCell'
-            });
+// Размеры ячейки в пикселях (при стандартном шрифте)
+const cellWidthPx = 285;  // для width: 40
+const cellHeightPx = 80;  // для height: 60pt (60 * 1.333)
 
-            // Отступ для следующей наклейки (3 строки + 1 пустая)
-            currentRow += 4;
+// Размеры штрихкода
+const imgWidthPx = 160;
+const imgHeightPx = 60;
+
+// Автоматический расчет отступов до центра
+const offsetX = Math.round(((cellWidthPx - imgWidthPx) / 2) * EMU_PER_PIXEL);
+const offsetY = Math.round(((cellHeightPx - imgHeightPx) / 2) * EMU_PER_PIXEL);
+
+worksheet.addImage(imageId, {
+    tl: { 
+        col: 0, 
+        row: currentRow + 1, 
+        nativeColOff: offsetX, 
+        nativeRowOff: offsetY 
+    },
+    ext: { width: imgWidthPx, height: imgHeightPx },
+    editAs: 'oneCell'
+});
+
+            // Отступ для следующей наклейки (3 строки)
+            currentRow += 3;
         }
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
