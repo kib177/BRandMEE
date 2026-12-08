@@ -1,5 +1,4 @@
-const $ = (s) => document.querySelector(s);
-const API = '/api/directories';
+// Убраны конфликтующие const $ и const API
 
 function authHeaders() {
   return { 'Authorization': `Bearer ${token}` };
@@ -7,44 +6,43 @@ function authHeaders() {
 
 async function loadTypes() {
   try {
-    const res = await fetch(`${API}/types`, { headers: authHeaders() });
+    const res = await fetch('/api/directories/types', { headers: authHeaders() });
     if (!res.ok) throw new Error('Ошибка загрузки типов');
     const types = await res.json();
     const tbody = $('#typesTable tbody');
     tbody.innerHTML = types.map(t => `
       <tr>
         <td>${t.id}</td>
-        <td><input type="text" value="${t.name}" data-id="${t.id}" class="type-edit"></td>
+        <td><input type="text" value="${escapeHtml(t.name)}" data-id="${t.id}" class="type-edit"></td>
         <td>
           <button class="btn btn-sm btn-outline save-type" data-id="${t.id}">💾</button>
           <button class="btn btn-sm btn-danger delete-type" data-id="${t.id}">🗑️</button>
-        
         </td>
       </tr>
     `).join('');
   } catch (e) {
-    alert('Не удалось загрузить типы');
+    showToast('Не удалось загрузить типы', 'error');
   }
 }
 
 async function loadEquipment() {
   try {
-    const res = await fetch(`${API}/equipment`, { headers: authHeaders() });
+    const res = await fetch('/api/directories/equipment', { headers: authHeaders() });
     if (!res.ok) throw new Error('Ошибка загрузки оборудования');
     const equips = await res.json();
     const tbody = $('#equipTable tbody');
     tbody.innerHTML = equips.map(e => `
       <tr>
         <td>${e.id}</td>
-        <td><input type="text" value="${e.name}" data-id="${e.id}" class="equip-edit"></td>
+        <td><input type="text" value="${escapeHtml(e.name)}" data-id="${e.id}" class="equip-edit"></td>
         <td>
           <button class="btn btn-sm btn-outline save-equip" data-id="${e.id}">💾</button>
           <button class="btn btn-sm btn-danger delete-equip" data-id="${e.id}">🗑️</button>
-          </td>
+        </td>
       </tr>
     `).join('');
   } catch (e) {
-    alert('Не удалось загрузить оборудование');
+    showToast('Не удалось загрузить оборудование', 'error');
   }
 }
 
@@ -54,25 +52,13 @@ document.getElementById('cleanupTypes')?.addEventListener('click', async () => {
   try {
     const res = await fetch('/api/directories/types/cleanup', {
       method: 'DELETE',
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        'Content-Type': 'application/json'
-      }
+      headers: authHeaders()
     });
-    if (!res.ok) {
-      const text = await res.text();
-      let message = text;
-      try {
-        const json = JSON.parse(text);
-        message = json.error || text;
-      } catch {}
-      throw new Error(message);
-    }
+    if (!res.ok) throw new Error((await res.json()).error || 'Ошибка');
     loadTypes();
-    if (typeof loadDirectoriesForForm === 'function') loadDirectoriesForForm();
-    alert('Неиспользуемые типы удалены');
+    showToast('Неиспользуемые типы удалены');
   } catch (e) {
-    alert('Ошибка: ' + e.message);
+    showToast('Ошибка: ' + e.message, 'error');
   }
 });
 
@@ -82,67 +68,49 @@ document.getElementById('cleanupEquip')?.addEventListener('click', async () => {
   try {
     const res = await fetch('/api/directories/equipment/cleanup', {
       method: 'DELETE',
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        'Content-Type': 'application/json'
-      }
+      headers: authHeaders()
     });
-    if (!res.ok) {
-      const text = await res.text();
-      let message = text;
-      try {
-        const json = JSON.parse(text);
-        message = json.error || text;
-      } catch {}
-      throw new Error(message);
-    }
+    if (!res.ok) throw new Error((await res.json()).error || 'Ошибка');
     loadEquipment();
-    if (typeof loadDirectoriesForForm === 'function') loadDirectoriesForForm();
-    alert('Неиспользуемое оборудование удалено');
+    showToast('Неиспользуемое оборудование удалено');
   } catch (e) {
-    alert('Ошибка: ' + e.message);
+    showToast('Ошибка: ' + e.message, 'error');
   }
 });
 
 // Добавление типа
-$('#addType').addEventListener('click', async () => {
+$('#addType')?.addEventListener('click', async () => {
   const name = $('#newTypeName').value.trim();
-  if (!name) return alert('Введите название типа');
+  if (!name) return showToast('Введите название типа', 'error');
   try {
-    const res = await fetch(`${API}/types`, {
+    const res = await fetch('/api/directories/types', {
       method: 'POST',
       headers: { ...authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ name })
     });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error);
-    }
+    if (!res.ok) throw new Error((await res.json()).error);
     $('#newTypeName').value = '';
     loadTypes();
   } catch (e) {
-    alert('Ошибка: ' + e.message);
+    showToast('Ошибка: ' + e.message, 'error');
   }
 });
 
 // Добавление оборудования
-$('#addEquip').addEventListener('click', async () => {
+$('#addEquip')?.addEventListener('click', async () => {
   const name = $('#newEquipName').value.trim();
-  if (!name) return alert('Введите название оборудования');
+  if (!name) return showToast('Введите название оборудования', 'error');
   try {
-    const res = await fetch(`${API}/equipment`, {
+    const res = await fetch('/api/directories/equipment', {
       method: 'POST',
       headers: { ...authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ name })
     });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error);
-    }
+    if (!res.ok) throw new Error((await res.json()).error);
     $('#newEquipName').value = '';
     loadEquipment();
   } catch (e) {
-    alert('Ошибка: ' + e.message);
+    showToast('Ошибка: ' + e.message, 'error');
   }
 });
 
@@ -156,68 +124,51 @@ document.addEventListener('click', async (e) => {
     const name = input.value.trim();
     if (!name) return;
     try {
-      const res = await fetch(`${API}/types/${id}`, {
+      const res = await fetch(`/api/directories/types/${id}`, {
         method: 'PUT',
         headers: { ...authHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ name })
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error);
-      }
+      if (!res.ok) throw new Error((await res.json()).error);
       loadTypes();
-    } catch (e) {
-      alert('Ошибка: ' + e.message);
-    }
+    } catch (e) { showToast('Ошибка: ' + e.message, 'error'); }
+    
   } else if (target.classList.contains('delete-type')) {
     if (!confirm('Удалить тип?')) return;
     const id = target.dataset.id;
     try {
-      const res = await fetch(`${API}/types/${id}`, { method: 'DELETE', headers: authHeaders() });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error);
-      }
+      const res = await fetch(`/api/directories/types/${id}`, { method: 'DELETE', headers: authHeaders() });
+      if (!res.ok) throw new Error((await res.json()).error);
       loadTypes();
-    } catch (e) {
-      alert('Ошибка: ' + e.message);
-    }
+    } catch (e) { showToast('Ошибка: ' + e.message, 'error'); }
+    
   } else if (target.classList.contains('save-equip')) {
     const id = target.dataset.id;
     const input = document.querySelector(`input.equip-edit[data-id="${id}"]`);
     const name = input.value.trim();
     if (!name) return;
     try {
-      const res = await fetch(`${API}/equipment/${id}`, {
+      const res = await fetch(`/api/directories/equipment/${id}`, {
         method: 'PUT',
         headers: { ...authHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ name })
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error);
-      }
+      if (!res.ok) throw new Error((await res.json()).error);
       loadEquipment();
-    } catch (e) {
-      alert('Ошибка: ' + e.message);
-    }
+    } catch (e) { showToast('Ошибка: ' + e.message, 'error'); }
+    
   } else if (target.classList.contains('delete-equip')) {
     if (!confirm('Удалить оборудование?')) return;
     const id = target.dataset.id;
     try {
-      const res = await fetch(`${API}/equipment/${id}`, { method: 'DELETE', headers: authHeaders() });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error);
-      }
+      const res = await fetch(`/api/directories/equipment/${id}`, { method: 'DELETE', headers: authHeaders() });
+      if (!res.ok) throw new Error((await res.json()).error);
       loadEquipment();
-    } catch (e) {
-      alert('Ошибка: ' + e.message);
-    }
+    } catch (e) { showToast('Ошибка: ' + e.message, 'error'); }
   }
 });
 
-// Аккордеон
+// Инициализация аккордеона
 document.querySelectorAll('.accordion-header').forEach(header => {
   header.addEventListener('click', () => {
     const accordion = header.closest('.accordion');
@@ -225,11 +176,8 @@ document.querySelectorAll('.accordion-header').forEach(header => {
   });
 });
 
-$('#btnLogout')?.addEventListener('click', () => {
-  localStorage.removeItem('token');
-  window.location.href = '/welcome.html';
-});
-
 // Запуск загрузок
-loadTypes();
-loadEquipment();
+if (typeof token !== 'undefined' && token) {
+  loadTypes();
+  loadEquipment();
+}
