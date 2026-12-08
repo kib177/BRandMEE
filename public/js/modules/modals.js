@@ -184,6 +184,15 @@ if (btnEditFromView) {
     }
 }
 
+    const btnStatsFromView = document.getElementById('btnStatsFromView');
+    if (btnStatsFromView) {
+        btnStatsFromView.style.display = 'inline-flex';
+        btnStatsFromView.onclick = () => {
+            document.getElementById('viewModalOverlay').classList.add('hidden');
+            showItemStats(code); // Вызываем функцию статистики, которая у вас уже есть
+        };
+    }
+
     // Загружаем список файлов с учётом прав
     loadFilesList(item.code, canManageFiles);
 
