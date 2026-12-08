@@ -362,11 +362,10 @@ document.getElementById('btnSubmitBulkWriteOff').onclick = async () => {
 };
 
 (async function init() {
-    await loadDirectoriesForForm();
+    await loadDirectoriesForForm();   // ← это вызовет setDefaultDepartment() и loadData() в конце
     bindEvents();
     if (typeof initScannerButton === 'function') initScannerButton();
     if (typeof initStatsAccordion === 'function') initStatsAccordion();
-    await loadData();
     updateDate();
     setInterval(updateDate, 60000);
     updateAuthUI();
