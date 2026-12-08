@@ -95,9 +95,14 @@ function bindEvents() {
         document.getElementById('searchInput').value = '';
         document.getElementById('filterType').value = '';
         document.getElementById('filterEquipment').value = '';
-        if (document.getElementById('filterDepartment')) {
-            document.getElementById('filterDepartment').value = ''; // Здесь можно оставить дефолт БРиОЭО
-        }
+            // Фильтр по отделу — при смене сразу грузим данные с сервера
+    const filterDeptEl = document.getElementById('filterDepartment');
+    if (filterDeptEl) {
+        filterDeptEl.addEventListener('change', () => {
+            currentPage = 1;      // сбрасываем на первую страницу
+            loadData();           // перезагружаем таблицу с сервера
+        });
+    }
         currentPage = 1;
         loadData();
     };
