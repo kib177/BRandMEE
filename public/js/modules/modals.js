@@ -98,7 +98,8 @@ async function submitForm(e) {
         date: getVal('formDate').split('-').reverse().join('.')
     };
 
-    await saveItem(item);
+    // Передаем флаг isEdit (если mode === 'edit', функция отправит PUT)
+    await saveItem(item, mode === 'edit');
     $('#modalOverlay').classList.add('hidden');
     await loadData();
     showToast(mode === 'add' ? 'Добавлено' : 'Обновлено');
