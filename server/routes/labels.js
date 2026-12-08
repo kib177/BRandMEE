@@ -47,11 +47,10 @@ router.post('/generate', authMiddleware, async (req, res) => {
         for (const item of items) {
             // --- СТРОКА 1: Наименование ---
             const row1 = worksheet.getRow(currentRow);
-            row1.height = 40; 
+            row1.height = 50; // Увеличили высоту, чтобы длинный текст переносился
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             cell1.font = { name: 'Calibri', size: 11, bold: true };
-            // Перенос текста и центрирование
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
@@ -61,7 +60,6 @@ router.post('/generate', authMiddleware, async (req, res) => {
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
             cell2.font = { name: 'Calibri', size: 11 };
-            // Перенос текста и центрирование
             cell2.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row2.commit();
 
@@ -88,16 +86,16 @@ router.post('/generate', authMiddleware, async (req, res) => {
                 extension: 'png',
             });
 
-            // Вставляем картинку строго в 3-ю ячейку (row: currentRow + 2, col: 0)
-            // Никаких хитрых сдвигов (nativeColOff) — только жесткая привязка к ячейке.
+            // Вставляем картинку идеально по центру 3-й ячейки
+            // col: 0.18 (18% отступа слева), row: currentRow + 2.25 (25% отступа сверху)
             worksheet.addImage(imageId, {
-                tl: { col: 0, row: currentRow + 2 }, // Верхний левый угол ячейки А3
-                ext: { width: 160, height: 60 },     // Размер картинки в пикселях
-                editAs: 'oneCell'                    // Привязать к ячейке
+                tl: { col: 0.18, row: currentRow + 2.25 },
+                ext: { width: 180, height: 40 }, // Размер штрихкода в пикселях
+                editAs: 'absolute'               // Фиксируем картинку, чтобы не растягивалась
             });
 
-            // Отступ для следующей наклейки (3 строки наклейки + 1 пустая)
-            currentRow += 3;
+            // Отступ для следующей наклейки
+            currentRow += 4;
         }
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
