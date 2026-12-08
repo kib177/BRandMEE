@@ -52,14 +52,15 @@ router.post('/generate', authMiddleware, async (req, res) => {
 
         let currentRow = 1;
 
-        for (const item of items) {
+               for (const item of items) {
             // --- СТРОКА 1: Наименование (высота 26) ---
             const row1 = worksheet.getRow(currentRow);
             row1.height = 26;
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             cell1.font = { name: 'Calibri', size: 11, bold: true };
-            cell1.alignment = { vertical: 'middle', horizontal: 'center' };
+            // ДОБАВЛЕНО wrapText: true (перенос строки)
+            cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
             // --- СТРОКА 2: Код материала (высота 22) ---
@@ -68,7 +69,8 @@ router.post('/generate', authMiddleware, async (req, res) => {
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
             cell2.font = { name: 'Calibri', size: 11 };
-            cell2.alignment = { vertical: 'middle', horizontal: 'center' };
+            // ДОБАВЛЕНО wrapText: true
+            cell2.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row2.commit();
 
             // --- СТРОКА 3: Штрихкод (высота 61) ---
@@ -81,8 +83,8 @@ router.post('/generate', authMiddleware, async (req, res) => {
             const barcodeBuffer = await bwipjs.toBuffer({
                 bcid: 'code128',
                 text: item.code,
-                scale: 3,
-                height: 15,
+                scale: 2,              // УМЕНЬШЕНО с 3 до 2 (делает штрихкод уже)
+                height: 12,            // УМЕНЬШЕНО с 15 до 12 (пропорционально)
                 includetext: false,
                 backgroundcolor: 'FFFFFF'
             });
@@ -92,9 +94,10 @@ router.post('/generate', authMiddleware, async (req, res) => {
                 extension: 'png',
             });
 
+            // Вставляем картинку
             worksheet.addImage(imageId, {
                 tl: { col: 0, row: currentRow + 2 },
-                ext: { width: 250, height: 50 },
+                ext: { width: 150, height: 40 }, // УМЕНЬШЕНО: ширина со 250 до 150, высота с 50 до 40
                 editAs: 'oneCell'
             });
 
