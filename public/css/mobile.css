@@ -222,7 +222,55 @@
         font-size: 0.7rem;
         flex-shrink: 0;
     }
+    
+bulkWriteOffOverlay .modal {
+        width: 95% !important;
+        padding: 1rem !important;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+    }
 
+    /* Заголовок (чтобы не налезал на крестик) */
+    #bulkWriteOffOverlay .modal h2 {
+        font-size: 1.1rem;
+        padding-right: 30px;
+        margin-bottom: 0.8rem;
+    }
+
+    /* Блок с таблицей (делаем прокручиваемым) */
+    #bulkWriteOffOverlay .table-wrapper {
+        max-height: 180px; /* Ограничиваем высоту, чтобы было видно поля ниже */
+        overflow-y: auto;
+        margin-bottom: 0.8rem;
+    }
+
+    /* Уменьшаем шрифт в таблице */
+    #bulkWriteOffOverlay table th,
+    #bulkWriteOffOverlay table td {
+        font-size: 0.75rem;
+        padding: 0.4rem 0.3rem;
+    }
+
+    /* Поле ввода количества */
+    #bulkWriteOffOverlay .bulk-qty-input {
+        width: 60px !important;
+        padding: 0.2rem !important;
+        font-size: 0.85rem;
+    }
+
+    /* Кнопки внизу (ставим друг под другом) */
+    #bulkWriteOffOverlay .form-actions {
+        display: flex;
+        flex-direction: column-reverse; /* Кнопка "Отправить" будет сверху */
+        gap: 0.5rem;
+    }
+    
+    #bulkWriteOffOverlay .form-actions .btn {
+        width: 100%;
+        margin: 0;
+    }
+}
 
     /* ===== ДОПОЛНИТЕЛЬНО ДЛЯ ОЧЕНЬ УЗКИХ ЭКРАНОВ (480px) ===== */
     @media (max-width: 480px) {
@@ -258,6 +306,3 @@
         font-size: 1.1rem;
     }
     }
-
-   
-}
