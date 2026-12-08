@@ -130,10 +130,21 @@ router.delete('/:id', authMiddleware, requireRole('admin'), async (req, res) => 
     if (req.user.id == userId) {
       return res.status(400).json({ error: 'Нельзя удалить самого себя' });
     }
-    const result = await pool.query('DELETE FROM users WHERE id = $1 RETURNING id', [userId]);
-    if (result.rowCount === 0) {
+
+    // Проверяем, не является ли удаляемый пользователь последним админом
+    const targetUser = await pool.query('SELECT role FROM users WHERE id = $1', [userId]);
+    if (targetUser.rows.length === 0) {
       return res.status(404).json({ error: 'Пользователь не найден' });
     }
+
+    if (targetUser.rows[0].role === 'admin') {
+      const adminCount = await pool.query("SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin'");
+      if (parseInt(adminCount.rows[0].cnt) <= 1) {
+        return res.status(400).json({ error: 'Нельзя удалить последнего администратора в системе' });
+      }
+    }
+
+    await pool.query('DELETE FROM users WHERE id = $1', [userId]);
     res.json({ ok: true });
   } catch (err) {
     console.error(err);
