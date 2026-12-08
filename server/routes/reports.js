@@ -25,6 +25,21 @@ router.get('/writeoffs-extended', authMiddleware, requireRole('admin', 'moderato
       params.push(status);
     }
 
+   
+const byDepartment = await pool.query(`
+    SELECT d.name AS department, SUM(wo.quantity) AS total_qty, COUNT(wo.id) AS count_requests
+    FROM write_offs wo
+    LEFT JOIN users u ON wo.requested_by = u.username OR wo.requested_by = u.display_name
+    LEFT JOIN departments d ON u.department_id = d.id
+    WHERE wo.status = 'approved' 
+      AND wo.requested_at >= $1 AND wo.requested_at <= $2
+    GROUP BY d.name
+    ORDER BY total_qty DESC
+`, [from, to]);
+
+// Добавьте это в итоговый JSON ответ:
+// res.json({ ..., byDepartment: byDepartment.rows });
+
     // Метрики
     const metricsRes = await pool.query(`
       SELECT COUNT(*) AS total_count,
