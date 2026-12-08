@@ -111,7 +111,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             });
 
             // Отступ для следующей наклейки (3 строки наклейки + 1 пустая строка)
-            currentRow += 4;
+            currentRow += 3;
         }
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
