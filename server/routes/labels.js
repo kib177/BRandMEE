@@ -47,7 +47,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
         for (const item of items) {
             // --- СТРОКА 1: Наименование ---
             const row1 = worksheet.getRow(currentRow);
-            row1.height = 50; 
+            row1.height = 40; 
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             cell1.font = { name: 'Calibri', size: 11, bold: true };
@@ -90,7 +90,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             // col: 0.22 — сдвиг вправо на 22% ширины ячейки (точный центр)
             // row: currentRow + 1.25 — сдвиг в 3-ю строку (индекс +1) и вниз на 25% (центр по высоте)
             worksheet.addImage(imageId, {
-                tl: { col: 0.9, row: currentRow + 1.15 }, 
+                tl: { col: 1.2, row: currentRow + 1.15 }, 
                 ext: { width: 160, height: 60 }, // Размер картинки
                 editAs: 'absolute'               // Фиксируем размер
             });
