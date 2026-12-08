@@ -14,6 +14,10 @@ async function loadData() {
         department_id: document.getElementById('filterDepartment')?.value || ''
     };
 
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 2rem; color: #888;">⏳ Загрузка данных...</td></tr>';
+    document.getElementById('emptyState').classList.add('hidden');
+
     try {
         const res = await fetchInventory(params);
         inventory = res.data; // Массив из 50 позиций
