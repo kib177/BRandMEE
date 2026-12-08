@@ -90,7 +90,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             // col: 0.22 — сдвиг вправо на 22% ширины ячейки (точный центр)
             // row: currentRow + 1.25 — сдвиг в 3-ю строку (индекс +1) и вниз на 25% (центр по высоте)
             worksheet.addImage(imageId, {
-                tl: { col: 0.4, row: currentRow + 1.1 }, 
+                tl: { col: 0.9, row: currentRow + 1.15 }, 
                 ext: { width: 160, height: 60 }, // Размер картинки
                 editAs: 'absolute'               // Фиксируем размер
             });
