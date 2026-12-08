@@ -1,23 +1,48 @@
 // app.js – основная логика главной страницы
+let currentPage = 1;
+let totalPages = 1;
 let inventory = [];
 
 async function loadData() {
+    // Собираем все текущие фильтры
+    const params = {
+        page: currentPage,
+        limit: 50,
+        search: document.getElementById('searchInput').value.trim(),
+        type_id: document.getElementById('filterType').value,
+        equipment: document.getElementById('filterEquipment').value,
+        department_id: document.getElementById('filterDepartment')?.value || ''
+    };
+
     try {
-        inventory = await fetchInventory();
-    } catch {
-        inventory = [];
-        showToast('Сервер недоступен', 'error');
+        const res = await fetchInventory(params);
+        inventory = res.data; // Массив из 50 позиций
+        totalPages = res.totalPages;
+        
+        renderTable(inventory); // Рисуем только эти 50
+        updatePaginationUI();
+        updateStatsFromServer(res.stats); // Новая функция статистики
+    } catch (e) {
+        showToast('Ошибка загрузки данных', 'error');
     }
-    applyFilterAndRender();
 }
 
-function applyFilterAndRender() {
-    applyFilters(inventory);
-    if (selectedRowCode && !filteredInventory.some(item => item.code === selectedRowCode)) {
-        selectedRowCode = null;
-    }
-    renderTable(filteredInventory);
-    updateStats(inventory);
+function updatePaginationUI() {
+    document.getElementById('pageInfo').textContent = `Стр. ${currentPage} из ${totalPages || 1}`;
+    document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+    document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+}
+
+// Функция обновления статистики (теперь данные приходят с сервера)
+function updateStatsFromServer(stats) {
+    if (!stats) return;
+    document.getElementById('statTotal').textContent = stats.total;
+    document.getElementById('statLow').textContent = stats.low;
+    document.getElementById('statLastDate').textContent = stats.last_date ? new Date(stats.last_date).toLocaleDateString('ru-RU') : '—';
+    document.getElementById('statTotalPcs').textContent = stats.total_pcs;
+    document.getElementById('statQtyPcs').textContent = formatQty(Number(stats.qty_pcs || 0));
+    document.getElementById('statTotalM').textContent = stats.total_m;
+    document.getElementById('statQtyM').textContent = formatQty(Number(stats.qty_m || 0));
 }
 
 function executeAction(action, data) {
@@ -42,62 +67,36 @@ function requireAuth(action, data) {
 }
 
 function bindEvents() {
-    // Поиск
+    // Поиск с задержкой 400мс (чтобы не спамить сервер на каждую букву)
     const searchInput = document.getElementById('searchInput');
-searchInput.oninput = debounce(() => {
-    searchQuery = searchInput.value;
-    applyFilterAndRender();
-}, 250); // задержка 250 мс
+    searchInput.oninput = debounce(() => {
+        currentPage = 1; // При новом поиске всегда сбрасываемся на 1 страницу
+        loadData();
+    }, 400);
 
     // Фильтры
-    document.getElementById('filterType').onchange = () => {
-        filterTypeValue = document.getElementById('filterType').value;
-        applyFilterAndRender();
+    document.getElementById('filterType').onchange = () => { currentPage = 1; loadData(); };
+    document.getElementById('filterEquipment').onchange = () => { currentPage = 1; loadData(); };
+    
+    // Пагинация
+    document.getElementById('btnPrevPage').onclick = () => {
+        if (currentPage > 1) { currentPage--; loadData(); }
     };
-   document.getElementById('btnItemStats').onclick = () => {
-        const checked = document.querySelector('.row-selector:checked');
-        if (checked) {
-            showItemStats(checked.dataset.code);
-        } else {
-            showToast('Выберите одну позицию для просмотра статистики', 'error');
-        }
-    };
-    document.getElementById('filterEquipment').onchange = () => {
-        filterEquipmentValue = document.getElementById('filterEquipment').value;
-        applyFilterAndRender();
+    document.getElementById('btnNextPage').onclick = () => {
+        if (currentPage < totalPages) { currentPage++; loadData(); }
     };
 
-    // Фильтр по отделу (только для админа)
-    const filterDeptEl = document.getElementById('filterDepartment');
-    if (filterDeptEl) {
-        filterDeptEl.addEventListener('change', () => {
-            filterDepartmentValue = filterDeptEl.value;
-            applyFilterAndRender();
-        });
-    }
-
-    // Сброс фильтров
+    // Кнопка сброса фильтров
     document.getElementById('btnResetFilters').onclick = () => {
         document.getElementById('searchInput').value = '';
-        searchQuery = '';
-        filterTypeValue = '';
-        filterEquipmentValue = '';
-        filterDepartmentValue = '';
         document.getElementById('filterType').value = '';
         document.getElementById('filterEquipment').value = '';
-        const filterDept = document.getElementById('filterDepartment');
-        if (filterDept) filterDept.value = '';
-        selectedRowCode = null;
-        applyFilterAndRender();
+        if (document.getElementById('filterDepartment')) {
+            document.getElementById('filterDepartment').value = ''; // Здесь можно оставить дефолт БРиОЭО
+        }
+        currentPage = 1;
+        loadData();
     };
-
-    // Сортировка
-    document.querySelectorAll('thead th[data-sort]').forEach(th => th.onclick = () => {
-        const key = th.dataset.sort;
-        if (sortConfig.key === key) sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
-        else { sortConfig.key = key; sortConfig.direction = 'asc'; }
-        applyFilterAndRender();
-    });
 
     // Экспорт
     document.getElementById('btnExportExcel').onclick = () => exportExcel(filteredInventory);
