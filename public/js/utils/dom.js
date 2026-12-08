@@ -19,7 +19,14 @@ function parseDate(dateStr) {
 }
 
 function showToast(message, type = 'success') {
-    const container = $('#toastContainer');
+    let container = document.getElementById('toastContainer');
+    // Если контейнера нет на странице — создаем его автоматически
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+    }
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
     toast.textContent = message;
