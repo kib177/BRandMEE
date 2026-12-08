@@ -13,7 +13,7 @@
     let currentViewData = null;
 
     const canManage = () =>
-        currentUser && ['admin', 'moderator', 'storekeeper', 'user'].includes(currentUser.role);
+        currentUser && ['admin', 'moderator', 'storekeeper'].includes(currentUser.role);
 
      const statusLabel = (s) => ({
         draft: 'Черновик',
