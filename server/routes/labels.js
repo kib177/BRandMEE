@@ -47,18 +47,18 @@ router.post('/generate', authMiddleware, async (req, res) => {
         for (const item of items) {
             // --- СТРОКА 1: Наименование ---
             const row1 = worksheet.getRow(currentRow);
-            row1.height = 28; // Высота как вы просили
+            row1.height = 40; // Высота как вы просили
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             // Делаем шрифт чуть меньше (9pt), чтобы при переносе текст влезал в высоту 26
-            cell1.font = { name: 'Calibri', size: 11, bold: true };
+            cell1.font = { name: 'Calibri', size: 12, bold: true };
             // Применяем ПЕРЕНОС ТЕКСТА (wrapText: true)
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
             // --- СТРОКА 2: Код материала ---
             const row2 = worksheet.getRow(currentRow + 1);
-            row2.height = 22; // Высота как вы просили
+            row2.height = 30; // Высота как вы просили
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
             cell2.font = { name: 'Calibri', size: 11 };
