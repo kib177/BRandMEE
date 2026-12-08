@@ -147,13 +147,15 @@ router.get('/', authMiddleware, async (req, res) => {
 
     // Получаем данные (без t.name, только i.* и собираем оборудование)
     const queryData = `
-      SELECT i.*,
-      (
-        SELECT STRING_AGG(eq.name, ', ') 
-        FROM inventory_equipment ie 
-        JOIN equipment eq ON ie.equipment_id = eq.id 
-        WHERE ie.inventory_code = i.code AND ie.department_id = i.department_id
-      ) as equipment_name
+      SELECT 
+        i.code, i.name, i.model, i.type_id, i.location, i.unit, i.quantity, i.department_id,
+        TO_CHAR(i.date, 'DD.MM.YYYY') as date,
+        (
+          SELECT STRING_AGG(eq.name, ', ') 
+          FROM inventory_equipment ie 
+          JOIN equipment eq ON ie.equipment_id = eq.id 
+          WHERE ie.inventory_code = i.code AND ie.department_id = i.department_id
+        ) as equipment_name
       ${queryBase} 
       ORDER BY i.code ASC 
       LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
