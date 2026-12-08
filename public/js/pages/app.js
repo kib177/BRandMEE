@@ -54,9 +54,14 @@ searchInput.oninput = debounce(() => {
         filterTypeValue = document.getElementById('filterType').value;
         applyFilterAndRender();
     };
-    document.getElementById('btnItemStats').onclick = () => {
-    if (selectedRowCode) showItemStats(selectedRowCode);
-};
+   document.getElementById('btnItemStats').onclick = () => {
+        const checked = document.querySelector('.row-selector:checked');
+        if (checked) {
+            showItemStats(checked.dataset.code);
+        } else {
+            showToast('Выберите одну позицию для просмотра статистики', 'error');
+        }
+    };
     document.getElementById('filterEquipment').onchange = () => {
         filterEquipmentValue = document.getElementById('filterEquipment').value;
         applyFilterAndRender();
@@ -102,10 +107,16 @@ searchInput.oninput = debounce(() => {
     document.getElementById('btnAdd').onclick = () => requireAuth('add');
     document.getElementById('btnImport').onclick = () => requireAuth('import');
     document.getElementById('btnEdit').onclick = () => {
-        if (selectedRowCode) requireAuth('edit', selectedRowCode);
+        const checked = document.querySelector('.row-selector:checked');
+        if (checked) {
+            requireAuth('edit', checked.dataset.code);
+        }
     };
-    document.getElementById('btnDeleteSelected').onclick = () => {
-        if (selectedRowCode) requireAuth('delete', selectedRowCode);
+     document.getElementById('btnDeleteSelected').onclick = () => {
+        const checked = document.querySelector('.row-selector:checked');
+        if (checked) {
+            requireAuth('delete', checked.dataset.code);
+        }
     };
      document.getElementById('btnWriteOff').onclick = () => {
         const checkedBoxes = Array.from(document.querySelectorAll('.row-selector:checked'));
