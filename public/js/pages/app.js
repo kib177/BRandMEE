@@ -25,7 +25,6 @@ function executeAction(action, data) {
         case 'add': openAddModal(); break;
         case 'edit': openEditModal(data); break;
         case 'delete': openConfirmDelete(data); break;
-        case 'deleteAll': openConfirmDeleteAll(); break;
         case 'import': document.getElementById('importFileInput').click(); break;
     }
 }
@@ -108,7 +107,6 @@ searchInput.oninput = debounce(() => {
     document.getElementById('btnDeleteSelected').onclick = () => {
         if (selectedRowCode) requireAuth('delete', selectedRowCode);
     };
-    document.getElementById('btnDeleteAll').onclick = () => requireAuth('deleteAll');
     document.getElementById('btnWriteOff').onclick = () => {
         if (selectedRowCode) window.location.href = `/writeoff.html?code=${encodeURIComponent(selectedRowCode)}`;
     };
@@ -184,17 +182,14 @@ searchInput.oninput = debounce(() => {
     document.getElementById('btnCloseView').onclick = () => document.getElementById('viewModalOverlay').classList.add('hidden');
     document.getElementById('btnConfirmDelete').onclick = executeDelete;
     document.getElementById('btnConfirmCancel').onclick = () => document.getElementById('confirmOverlay').classList.add('hidden');
-    document.getElementById('btnConfirmDeleteAll').onclick = executeDeleteAll;
-    document.getElementById('btnConfirmDeleteAllCancel').onclick = () => document.getElementById('confirmDeleteAllOverlay').classList.add('hidden');
-
+    
     // Закрытие модалок и сканера по Escape
-    document.addEventListener('keydown', e => {
+        document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
             document.getElementById('itemStatsOverlay')?.classList.add('hidden');
             document.getElementById('modalOverlay').classList.add('hidden');
             document.getElementById('viewModalOverlay').classList.add('hidden');
             document.getElementById('confirmOverlay').classList.add('hidden');
-            document.getElementById('confirmDeleteAllOverlay').classList.add('hidden');
             if (typeof stopScanner === 'function') stopScanner();
         }
     });
