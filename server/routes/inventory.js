@@ -142,8 +142,11 @@ router.get('/', authMiddleware, async (req, res) => {
         COALESCE(SUM(quantity) FILTER (WHERE unit = 'ШТ'), 0) as qty_pcs,
         COUNT(*) FILTER (WHERE unit = 'М') as total_m,
         COALESCE(SUM(quantity) FILTER (WHERE unit = 'М'), 0) as qty_m
-      ${statsBase}
-    `, statsParams);
+      ${countBase}
+    `, params);
+
+    const totalItems = parseInt(statsRes.rows[0].total, 10);
+    const stats = statsRes.rows[0];
 
     // Получаем данные (без t.name, только i.* и собираем оборудование)
     const queryData = `
