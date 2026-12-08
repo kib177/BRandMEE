@@ -27,45 +27,44 @@ function canDelete() {
   // Загрузка списка оборудования
   async function loadEquipment() {
     try {
-      const res = await fetch('/api/directories/equipment', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Ошибка загрузки оборудования');
-      const equips = await res.json();
-      const select = document.getElementById('equipmentSelect');
-      select.innerHTML = '<option value="">Выберите оборудование</option>' + equips.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
-
-      document.getElementById('equipmentSearch').addEventListener('input', function(e) {
-        const query = e.target.value.toLowerCase().trim();
-        const options = select.querySelectorAll('option');
-        options.forEach(opt => {
-          if (opt.value === '') return;
-          opt.style.display = opt.textContent.toLowerCase().includes(query) ? '' : 'none';
+        const res = await fetch('/api/directories/equipment', {
+            headers: { 'Authorization': `Bearer ${token}` }
         });
-        if (!query) select.value = '';
-      });
+        if (!res.ok) throw new Error('Ошибка загрузки оборудования');
+        const equips = await res.json();
+        
+        const datalist = document.getElementById('equipmentList');
+        const input = document.getElementById('equipmentSearch');
+        
+        // Заполняем datalist
+        datalist.innerHTML = equips.map(e => `<option value="${e.name}" data-id="${e.id}"></option>`).join('');
 
-      select.addEventListener('change', async () => {
-    const equipmentId = select.value;
-    if (!equipmentId) {
-        document.getElementById('incidentList').innerHTML = '<p>Выберите оборудование для просмотра истории.</p>';
-        document.getElementById('btnAddIncident').style.display = 'none';
-        document.getElementById('selectedEquipment').textContent = '';
-        return;
-    }
-    const equipmentName = select.options[select.selectedIndex].text;
-    document.getElementById('incidentEquipmentId').value = equipmentId;
-    document.getElementById('incidentEquipmentName').value = equipmentName;
-    document.getElementById('btnAddIncident').style.display = canEdit() ? 'inline-flex' : 'none';
-    document.getElementById('selectedEquipment').textContent = 'Оборудование: ' + equipmentName;
-    await loadIncidents(equipmentId);
-});
+        // Обработчик выбора
+        input.addEventListener('change', async () => {
+            const val = input.value;
+            const selectedOption = equips.find(e => e.name === val);
+            
+            if (!selectedOption) {
+                document.getElementById('incidentList').innerHTML = '<p>Выберите оборудование для просмотра истории.</p>';
+                document.getElementById('btnAddIncident').style.display = 'none';
+                document.getElementById('selectedEquipment').textContent = '';
+                return;
+            }
+            
+            const equipmentId = selectedOption.id;
+            const equipmentName = selectedOption.name;
+            
+            document.getElementById('incidentEquipmentId').value = equipmentId;
+            document.getElementById('incidentEquipmentName').value = equipmentName;
+            document.getElementById('btnAddIncident').style.display = canEdit() ? 'inline-flex' : 'none';
+            document.getElementById('selectedEquipment').textContent = 'Оборудование: ' + equipmentName;
+            await loadIncidents(equipmentId);
+        });
     } catch (e) {
-      console.error(e);
-      document.getElementById('incidentList').innerHTML = '<p style="color:red;">Ошибка загрузки оборудования</p>';
+        console.error(e);
+        document.getElementById('incidentList').innerHTML = '<p style="color:red;">Ошибка загрузки оборудования</p>';
     }
-  }
-
+}
 // Загрузка инцидентов
 async function loadIncidents(equipmentId) {
     const container = document.getElementById('incidentList');
