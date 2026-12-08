@@ -25,12 +25,27 @@ async function fetchInventory(params = {}) {
   return res.json();
 }
 
-async function saveItem(item) {
-    await fetch(API_BASE, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
+async function saveItem(item, isEdit = false) {
+    const url = isEdit 
+        ? `${API_BASE}/${encodeURIComponent(item.code)}` 
+        : API_BASE;
+    const method = isEdit ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+        method: method,
+        headers: { 
+            'Content-Type': 'application/json', 
+            'Authorization': `Bearer ${getToken()}` 
+        },
         body: JSON.stringify(item)
     });
+    
+    // ПРОВЕРКА ОШИБОК
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Ошибка сохранения');
+    }
+    return res.json();
 }
 
 async function importExcelFile(file) {
@@ -57,27 +72,30 @@ async function saveBulkItems(items) {
 }
 
 async function deleteItem(code, departmentId) {
-    let url = `${API_BASE}/${code}`;
+    let url = `${API_BASE}/${encodeURIComponent(code)}`;
     if (departmentId) {
         url += `?department_id=${encodeURIComponent(departmentId)}`;
     }
-    await fetch(url, {
+    const res = await fetch(url, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${getToken()}` }
     });
-}
-
-async function deleteAllItems() {
-    await fetch(API_BASE, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${getToken()}` }
-    });
+    
+    // ПРОВЕРКА ОШИБОК
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Ошибка удаления');
+    }
+    return res.json();
 }
 
 async function verifyPassword(password) {
     const res = await fetch(`${API_BASE}/auth`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${getToken()}` // ДОБАВЛЕН ТОКЕН
+        },
         body: JSON.stringify({ password })
     });
     if (!res.ok) throw new Error('Неверный пароль');
