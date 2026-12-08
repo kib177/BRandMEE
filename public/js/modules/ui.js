@@ -75,9 +75,9 @@ async function loadDirectoriesForForm() {
     }
   }
   function setDefaultDepartment() {
-    // Ждем, пока auth.js загрузит данные пользователя (currentUser)
+    // Ждем, пока auth.js загрузит данные пользователя
     if (typeof currentUser === 'undefined' || currentUser === null) {
-        setTimeout(setDefaultDepartment, 200); // проверяем каждые 200 мс
+        setTimeout(setDefaultDepartment, 200);
         return;
     }
 
@@ -89,18 +89,19 @@ async function loadDirectoriesForForm() {
         const broeoOpt = Array.from(filterDept.options).find(opt => opt.text.includes('БРиОЭО'));
         if (broeoOpt) {
             filterDept.value = broeoOpt.value;
-            filterDepartmentValue = broeoOpt.value; // Обновляем глобальную переменную фильтра
+            filterDepartmentValue = broeoOpt.value;
             console.log('Для админа автоматически выбран отдел БРиОЭО');
         }
     } else {
-        // НЕ АДМИН (Кладовщик, Модератор): скрываем фильтр и принудительно ставим их отдел
+        // НЕ АДМИН: скрываем фильтр и принудительно ставим их отдел
         filterDept.style.display = 'none';
         filterDepartmentValue = currentUser.department_id || '';
     }
 
-    // Перерисовываем таблицу с учетом нового фильтра
-    if (typeof applyFilterAndRender === 'function') {
-        applyFilterAndRender();
+    // КЛЮЧЕВОЕ: принудительно перезагружаем таблицу с новым фильтром
+    if (typeof loadData === 'function') {
+        currentPage = 1;   // сбрасываем на 1 страницу
+        loadData();        // перезагружаем данные с сервера
     }
 }
   const importDept = document.getElementById('importDepartment');
