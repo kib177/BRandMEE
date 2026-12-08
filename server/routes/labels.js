@@ -5,22 +5,36 @@ const bwipjs = require('bwip-js');
 const pool = require('../db');
 const { authMiddleware } = require('../middleware/auth');
 
-// Генерация наклеек
+// ==========================================
+// 1. ПОЛУЧЕНИЕ СПИСКА ПОЗИЦИЙ ДЛЯ НАКЛЕЕК
+// ==========================================
+router.get('/items', authMiddleware, async (req, res) => {
+    try {
+        // Получаем все позиции со склада
+        const result = await pool.query('SELECT code, name, model FROM inventory ORDER BY name');
+        res.json(result.rows);
+    } catch (err) {
+        console.error('Ошибка при получении позиций для наклеек:', err);
+        res.status(500).json({ error: 'Ошибка загрузки позиций' });
+    }
+});
+
+// ==========================================
+// 2. ГЕНЕРАЦИЯ EXCEL С НАКЛЕЙКАМИ (ВЕРСТКА)
+// ==========================================
 router.post('/generate', authMiddleware, async (req, res) => {
     try {
         const { codes } = req.body;
 
-        // 1. Получаем данные из базы
         let query = 'SELECT code, name, model FROM inventory';
         let params = [];
         
+        // Если переданы конкретные коды (пользователь выбрал галочками)
         if (codes && codes.length > 0) {
-            // Если переданы конкретные коды
             query += ' WHERE code = ANY($1)';
             params.push(codes);
         }
         
-        // Сортируем по коду для красоты
         query += ' ORDER BY code';
         const result = await pool.query(query, params);
         const items = result.rows;
@@ -29,22 +43,20 @@ router.post('/generate', authMiddleware, async (req, res) => {
             return res.status(404).json({ error: 'Нет данных для генерации наклеек' });
         }
 
-        // 2. Создаем Excel-книгу
+        // Создаем Excel-книгу
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet('Наклейки');
 
-        // 3. Настраиваем ширину колонки А (40)
+        // Ширина колонки А = 40
         worksheet.getColumn(1).width = 40;
 
         let currentRow = 1;
 
-        // 4. Проходимся по каждой позиции и верстаем наклейку
         for (const item of items) {
             // --- СТРОКА 1: Наименование (высота 26) ---
             const row1 = worksheet.getRow(currentRow);
             row1.height = 26;
             const cell1 = row1.getCell(1);
-            // Если есть модель, выводим "Название Модель", иначе просто "Название"
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             cell1.font = { name: 'Calibri', size: 11, bold: true };
             cell1.alignment = { vertical: 'middle', horizontal: 'center' };
@@ -62,37 +74,34 @@ router.post('/generate', authMiddleware, async (req, res) => {
             // --- СТРОКА 3: Штрихкод (высота 61) ---
             const row3 = worksheet.getRow(currentRow + 2);
             row3.height = 61;
-            // Выравниваем ячейку, чтобы картинка встала по центру
             row3.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
             row3.commit();
 
-            // Генерируем сам штрихкод (Code128)
+            // Генерируем сам штрихкод
             const barcodeBuffer = await bwipjs.toBuffer({
-                bcid: 'code128',       // Тип штрихкода
-                text: item.code,       // Что кодируем
-                scale: 3,              // Масштаб (толщина линий)
-                height: 15,            // Высота самого штрихкода (в мм)
-                includetext: false,    // Без текста под штрихкодом (текст у нас во 2 строке)
+                bcid: 'code128',
+                text: item.code,
+                scale: 3,
+                height: 15,
+                includetext: false,
                 backgroundcolor: 'FFFFFF'
             });
 
-            // Вставляем картинку в ячейку A3 (row: currentRow + 2)
             const imageId = workbook.addImage({
                 buffer: barcodeBuffer,
                 extension: 'png',
             });
 
             worksheet.addImage(imageId, {
-                tl: { col: 0, row: currentRow + 2 }, // Top-Left: колонка A, 3-я строка
-                ext: { width: 250, height: 50 },     // Размер картинки в пикселях (подогнан под высоту 61pt)
+                tl: { col: 0, row: currentRow + 2 },
+                ext: { width: 250, height: 50 },
                 editAs: 'oneCell'
             });
 
-            // Отступаем 3 строки для следующей наклейки + 1 пустая строка для отреза
+            // Отступаем 3 строки для следующей наклейки + 1 пустая строка
             currentRow += 4;
         }
 
-        // 5. Отдаем файл
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.setHeader('Content-Disposition', 'attachment; filename="labels.xlsx"');
 
