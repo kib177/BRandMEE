@@ -144,6 +144,20 @@ tbody tr.low-stock:hover {
     margin-bottom: 1rem;
 }
 
+.pagination-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    margin-bottom: 2rem;
+}
+#pageInfo {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
 .form-group label {
     display: block;
     font-weight: 600;
