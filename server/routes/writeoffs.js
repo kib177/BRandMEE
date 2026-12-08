@@ -144,6 +144,7 @@ router.post('/batch', authMiddleware, async (req, res) => {
 
     await client.query('BEGIN');
     const createdIds = [];
+    const emailItems = []; // <--- ВОТ ЭТА СТРОКА БЫЛА ПОТЕРЯНА
     
     // Имя пользователя из токена
     const requesterName = req.user.display_name || req.user.username || 'сотрудник';
@@ -176,11 +177,19 @@ router.post('/batch', authMiddleware, async (req, res) => {
       `, [code, item.department_id, item.name, equipment_id || null, quantity, item.unit, requesterName, comment || '']);
       
       createdIds.push(result.rows[0].id);
+      
+      // Сохраняем данные для письма
+      emailItems.push({
+          code: code,
+          name: item.name,
+          quantity: quantity,
+          unit: item.unit
+      });
     }
 
     await client.query('COMMIT');
     
-   // ==========================================
+    // ==========================================
     // ОТПРАВКА ОДНОГО ОБЩЕГО ПИСЬМА АДМИНАМ
     // ==========================================
     const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -224,7 +233,7 @@ router.post('/batch', authMiddleware, async (req, res) => {
         </table>
         
         <p style="margin-top: 20px;">
-          <a href="${process.env.APP_URL || 'https://brandmee.site'}/admin/admin_writeoffs.html" style="background: #2e86c1; color: #fff; padding: 10px 15px; text-decoration: none; border-radius: 5px;">
+          <a href="${process.env.APP_URL || 'https://brandmee.site'}/admin/admin_writeoffs.html" style="background: #2e86c1; color: #fff; padding: 10px 15px; border-radius: 5px; text-decoration: none; display: inline-block;">
             Перейти в админ-панель
           </a>
         </p>
