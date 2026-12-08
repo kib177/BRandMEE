@@ -86,7 +86,7 @@ async function loadIncidents(equipmentId) {
         incidents.forEach(inc => {
             html += `<tr data-id="${inc.id}">
                 <td>${new Date(inc.reported_at).toLocaleDateString('ru')}</td>
-                <td>${inc.title}</td>
+                <td>${escapeHtml(inc.title)}</td>
                 <td>${statusLabel(inc.status).text}</td>
                 <td>${inc.parts_count}</td>
                 <td>`;
@@ -157,17 +157,17 @@ async function loadIncidents(equipmentId) {
         }
 
         // Убираем старую строку с датой из основной информации
-        content.innerHTML = `
-            <p><strong>Оборудование:</strong> ${data.equipment_name}</p>
-            <p><strong>Заголовок:</strong> ${data.title}</p>
-            <p><strong>Статус:</strong> <span class="badge" style="background:${statusLabel(data.status).color}">${statusLabel(data.status).text}</span></p>
-            <p><strong>Приватность:</strong> ${data.is_private ? 'Личная' : 'Общая'}</p>
-            <p><strong>Описание:</strong><br>${data.description || '—'}</p>
-            <p><strong>Причина:</strong><br>${data.root_cause || '—'}</p>
-            <p><strong>Решение:</strong><br>${data.solution || '—'}</p>
-            <p><strong>Использованные запчасти:</strong></p>
-            ${partsHtml}
-        `;
+       content.innerHTML = `
+    <p><strong>Оборудование:</strong> ${escapeHtml(data.equipment_name)}</p> <!-- ДОБАВЛЕНО -->
+    <p><strong>Заголовок:</strong> ${escapeHtml(data.title)}</p> <!-- ДОБАВЛЕНО -->
+    <p><strong>Статус:</strong> <span class="badge" style="background:${statusLabel(data.status).color}">${statusLabel(data.status).text}</span></p>
+    <p><strong>Приватность:</strong> ${data.is_private ? 'Личная' : 'Общая'}</p>
+    <p><strong>Описание:</strong><br>${escapeHtml(data.description || '—')}</p> <!-- ДОБАВЛЕНО -->
+    <p><strong>Причина:</strong><br>${escapeHtml(data.root_cause || '—')}</p> <!-- ДОБАВЛЕНО -->
+    <p><strong>Решение:</strong><br>${escapeHtml(data.solution || '—')}</p> <!-- ДОБАВЛЕНО -->
+    <p><strong>Использованные запчасти:</strong></p>
+    ${partsHtml}
+`;
 
         document.getElementById('incidentViewOverlay').classList.remove('hidden');
     } catch (e) {
