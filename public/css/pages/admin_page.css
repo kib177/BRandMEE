@@ -19,14 +19,6 @@
     padding: 1.5rem;
 }
 
-.card {
-    background: var(--card-bg);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-    padding: 1.5rem;
-    margin-bottom: 1rem;
-}
-
 .flex-row {
     display: flex;
     gap: 1rem;
