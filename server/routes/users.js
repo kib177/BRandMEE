@@ -94,6 +94,9 @@ router.put('/:id', authMiddleware, requireRole('admin'), async (req, res) => {
       values.push(department_id);
     }
     if (password && password.trim() !== '') {
+      if (password.length < 4) {
+        return res.status(400).json({ error: 'Пароль должен содержать минимум 4 символа' });
+      }
       const salt = bcrypt.genSaltSync(10);
       const hash = bcrypt.hashSync(password, salt);
       query += `password_hash = $${paramCount++}, `;
