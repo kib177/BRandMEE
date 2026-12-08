@@ -539,3 +539,26 @@ tbody tr.low-stock:hover {
     color: var(--text-secondary);
     font-style: italic;
 }
+
+/* Универсальная карточка */
+.card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Универсальное модальное окно */
+.modal {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+.modal h2 { margin-bottom: 1rem; color: var(--primary); }
