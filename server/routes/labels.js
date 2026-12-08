@@ -39,7 +39,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet('Наклейки');
 
-        // Жестко задаем ширину колонки А
+        // Жестко задаем ширину колонки А (40 единиц)
         worksheet.getColumn(1).width = 40;
 
         let currentRow = 1;
@@ -47,28 +47,25 @@ router.post('/generate', authMiddleware, async (req, res) => {
         for (const item of items) {
             // --- СТРОКА 1: Наименование ---
             const row1 = worksheet.getRow(currentRow);
-            row1.height = 40; // Высота как вы просили
+            row1.height = 40; // Ваша высота
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
-            // Делаем шрифт чуть меньше (9pt), чтобы при переносе текст влезал в высоту 26
             cell1.font = { name: 'Calibri', size: 12, bold: true };
-            // Применяем ПЕРЕНОС ТЕКСТА (wrapText: true)
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
             // --- СТРОКА 2: Код материала ---
             const row2 = worksheet.getRow(currentRow + 1);
-            row2.height = 30; // Высота как вы просили
+            row2.height = 30; // Ваша высота
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
             cell2.font = { name: 'Calibri', size: 11 };
-            // Применяем ПЕРЕНОС ТЕКСТА
             cell2.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row2.commit();
 
             // --- СТРОКА 3: Штрихкод ---
             const row3 = worksheet.getRow(currentRow + 2);
-            row3.height = 60; // Высота как вы просили
+            row3.height = 60; // Ваша высота
             row3.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
             row3.commit();
 
@@ -76,12 +73,12 @@ router.post('/generate', authMiddleware, async (req, res) => {
             const barcodeBuffer = await bwipjs.toBuffer({
                 bcid: 'code128',
                 text: item.code,
-                scale: 2,              // Толщина линий
-                height: 10,            // Высота линий
+                scale: 2,
+                height: 10,
                 includetext: false,
                 backgroundcolor: 'FFFFFF',
-                paddingwidth: 0,       // Убираем белые поля по бокам
-                paddingheight: 0       // Убираем белые поля сверху/снизу
+                paddingwidth: 0,
+                paddingheight: 0
             });
 
             const imageId = workbook.addImage({
@@ -89,14 +86,31 @@ router.post('/generate', authMiddleware, async (req, res) => {
                 extension: 'png',
             });
 
-            // Вставляем картинку
+            // --- ЦЕНТРИРОВАНИЕ КАРТИНКИ ---
+            // Примерная ширина колонки А (40 единиц) в пикселях ≈ 300px
+            // Примерная высота строки 3 (60 пт) в пикселях ≈ 80px
+            const colWidthPx = 300;
+            const imgWidth = 160; // Ширина штрихкода
+            const rowHeightPx = 80;
+            const imgHeight = 60; // Высота штрихкода
+
+            // Вычисляем отступы от левого верхнего угла ячейки
+            const offsetX = (colWidthPx - imgWidth) / 2;
+            const offsetY = (rowHeightPx - imgHeight) / 2;
+
             worksheet.addImage(imageId, {
-                tl: { col: 0, row: currentRow + 2 },
-                ext: { width: 160, height: 60 }, // УМЕНЬШЕНО В 2 РАЗА! Было 160, стало 80.
+                tl: { 
+                    col: 0, 
+                    row: currentRow + 2,
+                    // 9525 EMU = 1 пиксель (внутренняя система измерений Excel)
+                    nativeColOff: offsetX * 9525, 
+                    nativeRowOff: offsetY * 9525
+                },
+                ext: { width: imgWidth, height: imgHeight }, 
                 editAs: 'oneCell'
             });
 
-            // Отступ для следующей наклейки
+            // Отступ для следующей наклейки (3 строки наклейки + 1 пустая строка)
             currentRow += 4;
         }
 
