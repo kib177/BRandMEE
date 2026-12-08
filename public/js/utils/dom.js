@@ -13,9 +13,13 @@ function escapeHtml(str) {
 }
 
 function parseDate(dateStr) {
+    if (!dateStr || typeof dateStr !== 'string') return NaN;
     const parts = dateStr.split('.');
-    if (parts.length === 3) return new Date(+parts[2], +parts[1] - 1, +parts[0]).getTime();
-    return 0;
+    if (parts.length === 3) {
+        const d = new Date(+parts[2], +parts[1] - 1, +parts[0]).getTime();
+        return isNaN(d) ? NaN : d;
+    }
+    return NaN;
 }
 
 function showToast(message, type = 'success') {
@@ -39,18 +43,23 @@ function showToast(message, type = 'success') {
  * @param {string} src - путь к скрипту (например, '/js/library/xlsx.full.min.js')
  * @returns {Promise<void>}
  */
+const scriptCache = {};
 function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    // Если скрипт с таким src уже присутствует на странице, сразу завершаем
-    if (document.querySelector(`script[src="${src}"]`)) {
-      return resolve();
-    }
-    const script = document.createElement('script');
-    script.src = src;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`Не удалось загрузить скрипт: ${src}`));
-    document.head.appendChild(script);
-  });
+    if (scriptCache[src]) return scriptCache[src];
+    
+    scriptCache[src] = new Promise((resolve, reject) => {
+        // Если скрипт уже есть в DOM, просто резолвим
+        if (document.querySelector(`script[src="${src}"]`)) {
+            return resolve();
+        }
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Не удалось загрузить скрипт: ${src}`));
+        document.head.appendChild(script);
+    });
+    
+    return scriptCache[src];
 }
 
 function debounce(fn, delay) {
