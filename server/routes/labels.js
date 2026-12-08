@@ -92,7 +92,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             // Никаких хитрых сдвигов (nativeColOff) — только жесткая привязка к ячейке.
             worksheet.addImage(imageId, {
                 tl: { col: 0, row: currentRow + 2 }, // Верхний левый угол ячейки А3
-                ext: { width: 160, height: 40 },     // Размер картинки в пикселях
+                ext: { width: 160, height: 60 },     // Размер картинки в пикселях
                 editAs: 'oneCell'                    // Привязать к ячейке
             });
 
