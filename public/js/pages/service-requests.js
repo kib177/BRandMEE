@@ -15,8 +15,7 @@
     const canManage = () =>
         currentUser && ['admin', 'moderator', 'storekeeper'].includes(currentUser.role);
 
-    // ИСПРАВЛЕНИЕ 1: Добавлены статусы rejected и cancelled
-    const statusLabel = (s) => ({
+     const statusLabel = (s) => ({
         draft: 'Черновик',
         approved: 'Согласована',
         in_progress: 'В работе',
