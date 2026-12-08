@@ -47,7 +47,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
         for (const item of items) {
             // --- СТРОКА 1: Наименование ---
             const row1 = worksheet.getRow(currentRow);
-            row1.height = 26; // Высота как вы просили
+            row1.height = 28; // Высота как вы просили
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             // Делаем шрифт чуть меньше (9pt), чтобы при переносе текст влезал в высоту 26
@@ -68,7 +68,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
 
             // --- СТРОКА 3: Штрихкод ---
             const row3 = worksheet.getRow(currentRow + 2);
-            row3.height = 61; // Высота как вы просили
+            row3.height = 60; // Высота как вы просили
             row3.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
             row3.commit();
 
@@ -92,7 +92,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             // Вставляем картинку
             worksheet.addImage(imageId, {
                 tl: { col: 0, row: currentRow + 2 },
-                ext: { width: 160, height: 40 }, // УМЕНЬШЕНО В 2 РАЗА! Было 160, стало 80.
+                ext: { width: 160, height: 60 }, // УМЕНЬШЕНО В 2 РАЗА! Было 160, стало 80.
                 editAs: 'oneCell'
             });
 
