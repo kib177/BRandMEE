@@ -358,24 +358,24 @@ document.getElementById('editForm').addEventListener('submit', async (e) => {
                 : '';
 
             document.getElementById('viewContent').innerHTML = `
-                <p><b>ID:</b> ${r.id}</p>
-                <p><b>Статус:</b> <span class="status-badge ${r.status}">${statusLabel(r.status)}</span></p>
-                <p><b>Дата:</b> ${new Date(r.created_at).toLocaleString('ru')}</p>
-                <p><b>Заявитель:</b> ${r.requested_by_name || r.requested_by_username || '—'}</p>
-                <p><b>Отдел:</b> ${r.department_name || '—'}</p>
-                <p><b>Наименование:</b> ${r.item_name}</p>
-                <p><b>Артикул:</b> ${r.article || '—'}</p>
-                <p><b>Количество:</b> ${r.quantity} ${r.unit || ''}</p>
-                <p><b>Приоритет:</b> ${priorityLabel(r.priority)}</p>
-                <p><b>Планируемая дата:</b> ${r.planned_date ? new Date(r.planned_date).toLocaleDateString('ru') : '—'}</p>
-                <p><b>Обоснование:</b><br>${r.justification || '—'}</p>
-                <p><b>Оборудование:</b> ${r.equipment_name || '—'}</p>
-                <p><b>Поставщик:</b> ${r.supplier || '—'}</p>
-                <p><b>Цена:</b> ${r.price ? r.price + ' BYN' : '—'}</p>
-                <p><b>Ссылка:</b> ${r.link ? `<a href="${r.link}" target="_blank">${r.link}</a>` : '—'}</p>
-                ${fileLink}
-                <p><b>Комментарий:</b><br>${r.comment || '—'}</p>
-            `;
+    <p><b>ID:</b> ${r.id}</p>
+    <p><b>Статус:</b> <span class="status-badge ${r.status}">${statusLabel(r.status)}</span></p>
+    <p><b>Дата:</b> ${new Date(r.created_at).toLocaleString('ru')}</p>
+    <p><b>Заявитель:</b> ${escapeHtml(r.requested_by_name || r.requested_by_username || '—')}</p>
+    <p><b>Отдел:</b> ${escapeHtml(r.department_name || '—')}</p>
+    <p><b>Наименование:</b> ${escapeHtml(r.item_name)}</p>
+    <p><b>Артикул:</b> ${escapeHtml(r.article || '—')}</p>
+    <p><b>Количество:</b> ${r.quantity} ${escapeHtml(r.unit || '')}</p>
+    <p><b>Приоритет:</b> ${priorityLabel(r.priority)}</p>
+    <p><b>Планируемая дата:</b> ${r.planned_date ? new Date(r.planned_date).toLocaleDateString('ru') : '—'}</p>
+    <p><b>Обоснование:</b><br>${escapeHtml(r.justification || '—')}</p>
+    <p><b>Оборудование:</b> ${escapeHtml(r.equipment_name || '—')}</p>
+    <p><b>Поставщик:</b> ${escapeHtml(r.supplier || '—')}</p>
+    <p><b>Цена:</b> ${r.price ? r.price + ' BYN' : '—'}</p>
+    <p><b>Ссылка:</b> ${r.link ? `<a href="${escapeHtml(r.link)}" target="_blank">${escapeHtml(r.link)}</a>` : '—'}</p>
+    ${fileLink}
+    <p><b>Комментарий:</b><br>${escapeHtml(r.comment || '—')}</p>
+`;
             document.getElementById('viewOverlay').classList.remove('hidden');
         } catch (e) { alert(e.message); }
     }
