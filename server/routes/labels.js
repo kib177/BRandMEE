@@ -47,16 +47,16 @@ router.post('/generate', authMiddleware, async (req, res) => {
         for (const item of items) {
             // --- СТРОКА 1: Наименование ---
             const row1 = worksheet.getRow(currentRow);
-            row1.height = 40; 
+            row1.height = 50; 
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
-            cell1.font = { name: 'Calibri', size: 11, bold: true };
+            cell1.font = { name: 'Calibri', size: 13, bold: true };
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
 
             // --- СТРОКА 2: Код материала ---
             const row2 = worksheet.getRow(currentRow + 1);
-            row2.height = 30; 
+            row2.height = 20; 
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
             cell2.font = { name: 'Calibri', size: 11 };
@@ -95,8 +95,8 @@ router.post('/generate', authMiddleware, async (req, res) => {
                 editAs: 'absolute'               // Фиксируем размер
             });
 
-            // Отступ для следующей наклейки (3 строки + 1 пустая)
-            currentRow += 4;
+            // Отступ для следующей наклейки (3 строки )
+            currentRow += 3;
         }
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
