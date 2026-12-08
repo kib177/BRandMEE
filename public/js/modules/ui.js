@@ -215,4 +215,4 @@ function initStatsAccordion() {
         accordion.classList.toggle('collapsed');
     });
 }
-    updateAccordionState();
+ 
