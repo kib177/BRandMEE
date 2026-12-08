@@ -180,8 +180,62 @@ router.post('/batch', authMiddleware, async (req, res) => {
 
     await client.query('COMMIT');
     
-    // (Опционально) Здесь можно добавить отправку одного общего письма на почту админам
-    // с перечнем всех списанных позиций.
+   // ==========================================
+    // ОТПРАВКА ОДНОГО ОБЩЕГО ПИСЬМА АДМИНАМ
+    // ==========================================
+    const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (adminEmails.length > 0) {
+      // Получаем название оборудования для письма
+      const equipRes = equipment_id ? await pool.query('SELECT name FROM equipment WHERE id = $1', [equipment_id]) : { rows: [] };
+      const equipmentName = equipRes.rows[0]?.name || 'не указано';
+      
+      // Экранируем HTML для безопасности
+      const escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      
+      // Формируем строки таблицы
+      let tableRows = '';
+      emailItems.forEach(item => {
+          tableRows += `
+            <tr>
+              <td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(item.code)}</td>
+              <td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(item.name)}</td>
+              <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: bold;">${item.quantity} ${escapeHtml(item.unit)}</td>
+            </tr>
+          `;
+      });
+
+      const mailHtml = `
+        <h3>Новая пакетная заявка на списание</h3>
+        <p><b>Запросил:</b> ${escapeHtml(requesterName)}</p>
+        <p><b>Оборудование:</b> ${escapeHtml(equipmentName)}</p>
+        <p><b>Комментарий:</b> ${escapeHtml(comment || '—')}</p>
+        
+        <table style="border-collapse: collapse; width: 100%; max-width: 600px; font-family: Arial, sans-serif;">
+          <thead>
+            <tr style="background-color: #f4f4f4;">
+              <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Код</th>
+              <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Наименование</th>
+              <th style="padding: 8px; border: 1px solid #ddd;">Количество</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tableRows}
+          </tbody>
+        </table>
+        
+        <p style="margin-top: 20px;">
+          <a href="${process.env.APP_URL || 'https://brandmee.site'}/admin/admin_writeoffs.html" style="background: #2e86c1; color: #fff; padding: 10px 15px; text-decoration: none; border-radius: 5px;">
+            Перейти в админ-панель
+          </a>
+        </p>
+      `;
+      
+      sendMail({
+        to: adminEmails.join(','),
+        subject: `Пакетное списание: ${emailItems.length} позиций`,
+        html: mailHtml
+      }).catch(err => console.error('Ошибка отправки пакетного уведомления:', err));
+    }
 
     res.json({ ok: true, count: createdIds.length });
   } catch (err) {
