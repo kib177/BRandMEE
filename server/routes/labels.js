@@ -51,7 +51,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             const cell1 = row1.getCell(1);
             cell1.value = item.model ? `${item.name} ${item.model}` : item.name;
             // Делаем шрифт чуть меньше (9pt), чтобы при переносе текст влезал в высоту 26
-            cell1.font = { name: 'Calibri', size: 9, bold: true };
+            cell1.font = { name: 'Calibri', size: 11, bold: true };
             // Применяем ПЕРЕНОС ТЕКСТА (wrapText: true)
             cell1.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row1.commit();
@@ -61,7 +61,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             row2.height = 22; // Высота как вы просили
             const cell2 = row2.getCell(1);
             cell2.value = `Код материала: ${item.code}`;
-            cell2.font = { name: 'Calibri', size: 9 };
+            cell2.font = { name: 'Calibri', size: 11 };
             // Применяем ПЕРЕНОС ТЕКСТА
             cell2.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
             row2.commit();
@@ -92,7 +92,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
             // Вставляем картинку
             worksheet.addImage(imageId, {
                 tl: { col: 0, row: currentRow + 2 },
-                ext: { width: 80, height: 40 }, // УМЕНЬШЕНО В 2 РАЗА! Было 160, стало 80.
+                ext: { width: 160, height: 40 }, // УМЕНЬШЕНО В 2 РАЗА! Было 160, стало 80.
                 editAs: 'oneCell'
             });
 
