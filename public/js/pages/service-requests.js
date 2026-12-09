@@ -38,11 +38,13 @@
 
     async function loadInventory() {
         try {
-            const r = await fetch(INV_API, {
+            // Запрашиваем очень большой лимит, чтобы получить все запчасти для поиска
+            const r = await fetch(`${INV_API}?limit=10000`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (!r.ok) return;
-            allInventory = await r.json();
+            const json = await r.json();
+            allInventory = json.data || []; // ИСПРАВЛЕНИЕ: берем массив из поля data
         } catch (e) {
             allInventory = [];
         }
