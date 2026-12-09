@@ -71,6 +71,8 @@ function requireAuth(action, data) {
 }
 
 function bindEvents() {
+    // Включаем историю поиска для главного поля
+    initSearchHistory('searchInput');
     // Поиск (с задержкой 400мс, чтобы не спамить сервер на каждую букву)
     const searchInput = document.getElementById('searchInput');
     searchInput.oninput = debounce(() => {
