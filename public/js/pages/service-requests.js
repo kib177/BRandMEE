@@ -17,7 +17,7 @@
 
      const statusLabel = (s) => ({
         draft: 'Черновик',
-        approved: 'Согласована',
+        approved: 'В работе',
         done: 'Выполнено',
         cancelled: 'Отменена'
     }[s] || s);
