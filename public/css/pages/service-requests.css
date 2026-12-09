@@ -87,19 +87,21 @@
 .sr-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.85rem;
+    font-size: 0.82rem; /* Чуть уменьшили шрифт, чтобы влезло */
+    table-layout: fixed; /* Жестко фиксируем ширину колонок из HTML */
 }
 .sr-table th,
 .sr-table td {
-    padding: 0.55rem 0.6rem;
+    padding: 0.55rem 0.4rem;
     border-bottom: 1px solid var(--border);
     text-align: left;
-    white-space: nowrap;
     vertical-align: middle;
+    white-space: normal; /* РАЗРЕШАЕМ ПЕРЕНОС СТРОК */
+    word-wrap: break-word; /* Ломаем длинные слова, если не влезают */
 }
 .sr-table th {
     background: #f7f9fb;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.3px;
     color: var(--text-secondary);
