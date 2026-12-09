@@ -5,14 +5,15 @@
     if (!token) { window.location.href = '/welcome.html'; return; }
 
     let charts = {};
+    let reportData = null;
 
-    // Установка дат по умолчанию
+    // 1. Инициализация дат (по умолчанию: этот месяц)
     const today = new Date();
     document.getElementById('dateTo').value = today.toISOString().split('T')[0];
-    const sixMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 6, 1);
-    document.getElementById('dateFrom').value = sixMonthsAgo.toISOString().split('T')[0];
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+    document.getElementById('dateFrom').value = firstDay.toISOString().split('T')[0];
 
-    // Загрузка справочников (Отделы и Оборудование)
+    // 2. Загрузка справочников
     async function loadFilters() {
         try {
             const [deptRes, equipRes] = await Promise.all([
@@ -22,130 +23,191 @@
             
             if (deptRes.ok) {
                 const depts = await deptRes.json();
-                document.getElementById('filterDepartment').innerHTML = '<option value="">Все отделы</option>' +
+                document.getElementById('filterDepartment').innerHTML += 
                     depts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
             }
-            
             if (equipRes.ok) {
                 const equips = await equipRes.json();
-                document.getElementById('filterEquipment').innerHTML = '<option value="">Все оборудование</option>' +
+                document.getElementById('filterEquipment').innerHTML += 
                     equips.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
             }
-        } catch (e) { console.error('Ошибка загрузки фильтров', e); }
+        } catch (e) { console.error('Ошибка фильтров', e); }
     }
 
-    // Загрузка отчета
+    // 3. Загрузка отчета
     async function loadReport() {
         const from = document.getElementById('dateFrom').value;
         const to = document.getElementById('dateTo').value;
-        const department_id = document.getElementById('filterDepartment').value;
-        const equipment_id = document.getElementById('filterEquipment').value;
-        const status = document.getElementById('filterStatus').value;
+        const dept = document.getElementById('filterDepartment').value;
+        const equip = document.getElementById('filterEquipment').value;
 
         if (!from || !to) return alert('Выберите период');
 
         const params = new URLSearchParams({ from, to });
-        if (department_id) params.append('department_id', department_id);
-        if (equipment_id) params.append('equipment_id', equipment_id);
-        if (status) params.append('status', status);
+        if (dept) params.append('department_id', dept);
+        if (equip) params.append('equipment_id', equip);
+
+        const btn = document.getElementById('btnLoad');
+        btn.textContent = 'Загрузка...';
+        btn.disabled = true;
 
         try {
-            const res = await fetch(`/api/reports/writeoffs-extended?${params}`, {
+            const res = await fetch(`/api/reports/new-writeoff-report?${params}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            if (!res.ok) throw new Error('Ошибка сервера');
-            const data = await res.json();
+            if (!res.ok) throw new Error('Ошибка загрузки');
+            reportData = await res.json();
 
-            // 1. Метрики
-            document.getElementById('metricTotalCount').textContent = data.metrics.total_count || 0;
-            document.getElementById('metricTotalQty').textContent = data.metrics.total_qty || 0;
-            document.getElementById('metricAvg').textContent = Number(data.metrics.avg_per_day || 0).toFixed(2);
-
-            // 2. График по дням
-            renderChartDaily(data.byDay);
-
-            // 3. Таблица "Расход по оборудованию"
-            renderEquipDetails(data.byEquipmentDetails);
-
-            // 4. Детализация (сырой список)
-            renderDetails(data.details);
+            renderMetrics(reportData.metrics);
+            renderCharts(reportData);
+            renderEquipDetails(reportData.detailsEquip);
 
         } catch (err) {
             alert(err.message);
+        } finally {
+            btn.textContent = 'Сформировать';
+            btn.disabled = false;
         }
     }
 
-    function renderChartDaily(byDay) {
-        const ctx = document.getElementById('chartDaily').getContext('2d');
-        if (charts.daily) charts.daily.destroy();
-        
-        charts.daily = new Chart(ctx, {
+    // 4. Отрисовка метрик
+    function renderMetrics(m) {
+        document.getElementById('metricReqCount').textContent = m.total_requests || 0;
+        document.getElementById('metricTotalQty').textContent = m.total_qty || 0;
+        document.getElementById('metricAvg').textContent = Number(m.avg_per_request || 0).toFixed(2);
+    }
+
+    // 5. Отрисовка графиков
+    function renderCharts(data) {
+        if (typeof Chart === 'undefined') return;
+        Object.values(charts).forEach(c => c && c.destroy());
+        charts = {};
+
+        // График по дням
+        const ctxDaily = document.getElementById('chartDaily').getContext('2d');
+        charts.daily = new Chart(ctxDaily, {
             type: 'line',
             data: {
-                labels: byDay.map(d => new Date(d.day).toLocaleDateString('ru')),
+                labels: data.byDay.map(d => new Date(d.day).toLocaleDateString('ru')),
                 datasets: [{
-                    label: 'Списано (ед.)',
-                    data: byDay.map(d => d.total_qty),
+                    label: 'Списано (шт/м)',
+                    data: data.byDay.map(d => d.total_qty),
                     borderColor: '#2e86c1',
-                    backgroundColor: 'rgba(46,134,193,0.1)',
+                    backgroundColor: 'rgba(46,134,193,0.2)',
                     fill: true,
                     tension: 0.3
                 }]
             },
             options: { responsive: true, maintainAspectRatio: false }
         });
+
+        // График по оборудованию
+        const ctxEquip = document.getElementById('chartEquip').getContext('2d');
+        charts.equip = new Chart(ctxEquip, {
+            type: 'bar',
+            data: {
+                labels: data.byEquip.map(e => e.equipment_name || 'Без оборудования'),
+                datasets: [{
+                    label: 'Расход',
+                    data: data.byEquip.map(e => e.total_qty),
+                    backgroundColor: '#e67e22'
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y' }
+        });
+
+        // График ТОП запчастей
+        const ctxTop = document.getElementById('chartTopItems').getContext('2d');
+        charts.top = new Chart(ctxTop, {
+            type: 'doughnut',
+            data: {
+                labels: data.topItems.map(i => i.item_name),
+                datasets: [{
+                    data: data.topItems.map(i => i.total_qty),
+                    backgroundColor: ['#2ecc71', '#3498db', '#9b59b6', '#f1c40f', '#e74c3c']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
     }
 
+    // 6. Отрисовка таблицы "Запчасти по оборудованию"
     function renderEquipDetails(rows) {
-        const tbody = document.querySelector('#equipDetailsTable tbody');
-        if (!rows || !rows.length) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Нет данных о списаниях на оборудование</td></tr>';
+        const tbody = document.querySelector('#tableEquipDetails tbody');
+        if (!rows || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:2rem;">Нет данных за выбранный период</td></tr>';
             return;
         }
 
-        // Группируем визуально по оборудованию для красоты
-        let currentEquip = '';
         let html = '';
+        let currentEquip = null;
+        let equipTotal = 0;
+        let equipRows = [];
 
+        // Группируем строки по оборудованию, чтобы визуально выделить блоки
         rows.forEach(r => {
-            const isNewEquip = r.equipment_name !== currentEquip;
+            if (currentEquip !== null && r.equipment_name !== currentEquip) {
+                // Закрываем предыдущий блок
+                html += renderEquipBlock(currentEquip, equipRows, equipTotal);
+                equipRows = [];
+                equipTotal = 0;
+            }
             currentEquip = r.equipment_name;
-
-            html += `
-                <tr style="${isNewEquip ? 'background: #f0f4f8; font-weight: bold;' : ''}">
-                    <td>${isNewEquip ? escapeHtml(r.equipment_name || 'Без оборудования') : ''}</td>
-                    <td>${escapeHtml(r.item_code)}</td>
-                    <td>${escapeHtml(r.item_name)}</td>
-                    <td style="color: #c0392b; font-weight: bold;">${r.total_qty} ${escapeHtml(r.unit)}</td>
-                </tr>
-            `;
+            equipRows.push(r);
+            equipTotal += Number(r.total_qty);
         });
+        // Добавляем последний блок
+        if (currentEquip !== null) {
+            html += renderEquipBlock(currentEquip, equipRows, equipTotal);
+        }
+
         tbody.innerHTML = html;
     }
 
-    function renderDetails(rows) {
-        const tbody = document.querySelector('#detailsTable tbody');
-        if (!rows || !rows.length) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Нет данных</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = rows.map(r => `
-            <tr>
-                <td>${new Date(r.requested_at).toLocaleDateString('ru')}</td>
-                <td>${escapeHtml(r.item_code)}</td>
-                <td>${escapeHtml(r.item_name)}</td>
-                <td><b>${r.quantity}</b> ${escapeHtml(r.unit)}</td>
-                <td>${escapeHtml(r.equipment_name || '—')}</td>
-                <td>${escapeHtml(r.department_name || '—')}</td>
-                <td>${r.status === 'approved' ? '<span style="color:green">Списано</span>' : r.status}</td>
+    function renderEquipBlock(equipName, parts, total) {
+        let html = '';
+        parts.forEach((p, index) => {
+            html += `
+                <tr>
+                    ${index === 0 ? `<td rowspan="${parts.length}" style="font-weight:bold; background:#f8fafc; border-right:2px solid #dde4ed;">${escapeHtml(equipName || 'Без оборудования')}</td>` : ''}
+                    <td>${escapeHtml(p.item_code)}</td>
+                    <td>${escapeHtml(p.item_name)}</td>
+                    <td style="text-align:right; font-weight:bold; color:#c0392b;">${p.total_qty} ${escapeHtml(p.unit)}</td>
+                </tr>
+            `;
+        });
+        // Итоговая строка по оборудованию
+        html += `
+            <tr style="background:#eaf4fb; font-weight:bold;">
+                <td colspan="3" style="text-align:right;">Итого по оборудованию:</td>
+                <td style="text-align:right; color:#1a56a4;">${total}</td>
             </tr>
-        `).join('');
+            <tr><td colspan="4" style="border:none; height:10px;"></td></tr>
+        `;
+        return html;
     }
 
-    // Обработчики
+    // 7. Экспорт в Excel (Упрощенный)
+    document.getElementById('btnExport').addEventListener('click', () => {
+        if (!reportData || !reportData.detailsEquip.length) return alert('Нет данных для экспорта');
+        
+        // Формируем плоский массив для Excel
+        const exportData = reportData.detailsEquip.map(r => ({
+            'Оборудование': r.equipment_name || 'Без оборудования',
+            'Код запчасти': r.item_code,
+            'Наименование': r.item_name,
+            'Количество': r.total_qty,
+            'Ед.': r.unit
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(exportData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Расход по оборудованию');
+        XLSX.writeFile(wb, `report_${new Date().toISOString().slice(0,10)}.xlsx`);
+    });
+
+    // Запуск
     document.getElementById('btnLoad').addEventListener('click', loadReport);
-    
-    // Автозагрузка при старте
     loadFilters().then(loadReport);
+
 })();
