@@ -28,14 +28,14 @@
                 <option value="">Все отделы</option>
             </select>
         </div>
-        <div class="filter-group">
+        <div class="filter-group" style="flex: 1.2 1 auto;"> <!-- Делаем чуть шире -->
             <label>Оборудование</label>
-            <select id="filterEquipment" class="filter-select">
+            <select id="filterEquipment" class="filter-select" style="min-width: 220px;">
                 <option value="">Всё оборудование</option>
             </select>
         </div>
-        <button class="btn btn-primary" id="btnLoad" style="height: 40px;">Сформировать</button>
-        <button class="btn btn-outline" id="btnExport" style="height: 40px;">📊 В Excel</button>
+        <button class="btn btn-primary" id="btnLoad" style="height: 38px;">Сформировать</button>
+        <button class="btn btn-outline" id="btnExport" style="height: 38px;">📊 В Excel</button>
     </div>
 
     <!-- Метрики -->
@@ -56,17 +56,20 @@
 
     <!-- Графики -->
     <div class="charts-grid">
-        <div class="card">
-            <h3>Динамика расхода</h3>
-            <div class="chart-container"><canvas id="chartDaily"></canvas></div>
-        </div>
+        <!-- 1. Расход по оборудованию (слева) -->
         <div class="card">
             <h3>Расход по оборудованию</h3>
             <div class="chart-container"><canvas id="chartEquip"></canvas></div>
         </div>
+        <!-- 2. ТОП-5 запчастей (справа) -->
         <div class="card">
             <h3>ТОП-5 запчастей</h3>
             <div class="chart-container"><canvas id="chartTopItems"></canvas></div>
+        </div>
+        <!-- 3. Динамика расхода (снизу на всю ширину) -->
+        <div class="card chart-full-width">
+            <h3>Динамика расхода</h3>
+            <div class="chart-container"><canvas id="chartDaily"></canvas></div>
         </div>
     </div>
 
