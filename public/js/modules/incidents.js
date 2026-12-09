@@ -206,10 +206,13 @@ async function loadIncidents(equipmentId) {
   }
 
   // Загрузка всех запчастей и рендер списка
-  async function loadPartsForIncident() {
+   async function loadPartsForIncident() {
     try {
-      const res = await fetch('/api/inventory', { headers: { 'Authorization': `Bearer ${token}` } });
-      allParts = await res.json();
+      // Добавляем limit=10000, чтобы получить все запчасти
+      const res = await fetch('/api/inventory?limit=10000', { headers: { 'Authorization': `Bearer ${token}` } });
+      const json = await res.json();
+      allParts = json.data || []; // ИСПРАВЛЕНИЕ: берем массив из data
+      
       renderPartsList('');
 
       const searchInput = document.getElementById('partSearch');
