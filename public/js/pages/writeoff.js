@@ -76,14 +76,13 @@
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}` // КРИТИЧЕСКИ ВАЖНО! Теперь сервер вас узнает
+                        'Authorization': `Bearer ${token}` 
                     },
                     body: JSON.stringify({
                         item_code: itemCode,
                         quantity: qty,
                         equipment_id: parseInt(equipId),
                         comment: comment
-                        // requested_by больше не передаем, сервер берет имя из токена!
                     })
                 });
 
