@@ -87,17 +87,16 @@
             return;
         }
 
-        tbody.innerHTML = currentData.map(sr => `
+                tbody.innerHTML = currentData.map(sr => `
             <tr class="status-${sr.status}" data-id="${sr.id}" style="cursor:pointer;">
                 <td>${sr.id}</td>
                 <td>${escapeHtml(sr.number || '—')}</td>
                 <td>${new Date(sr.created_at).toLocaleDateString('ru')}</td>
+                <td>${escapeHtml(sr.equipment_name || '—')}</td>
                 <td>${escapeHtml(sr.title)}</td>
                 <td>${escapeHtml(sr.work_type || '—')}</td>
                 <td>${escapeHtml(sr.location || '—')}</td>
-                <td style="text-align:center;">${sr.parts_count || 0}</td>
                 <td>${escapeHtml(sr.responsible || '—')}</td>
-                <td>${sr.needed_by ? new Date(sr.needed_by).toLocaleDateString('ru') : '—'}</td>
                 <td><span class="sr-badge ${sr.status}">${statusLabel(sr.status)}</span></td>
                 <td>
                     <div class="sr-actions">
