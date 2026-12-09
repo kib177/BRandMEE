@@ -89,7 +89,6 @@
 
                 tbody.innerHTML = currentData.map(sr => `
             <tr class="status-${sr.status}" data-id="${sr.id}" style="cursor:pointer;">
-                <td>${sr.id}</td>
                 <td>${escapeHtml(sr.number || '—')}</td>
                 <td>${new Date(sr.created_at).toLocaleDateString('ru')}</td>
                 <td>${escapeHtml(sr.equipment_name || '—')}</td>
