@@ -576,3 +576,14 @@ tbody tr.low-stock:hover {
     overflow-y: auto;
 }
 .modal h2 { margin-bottom: 1rem; color: var(--primary); }
+
+/* Скрываем стандартную стрелочку у полей с историей поиска (datalist) */
+input::-webkit-calendar-picker-indicator {
+    display: none !important;
+    opacity: 0 !important;
+}
+
+/* Для Firefox */
+input[list]::-moz-list-arrow {
+    display: none !important;
+}
