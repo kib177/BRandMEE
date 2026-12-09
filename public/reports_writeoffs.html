@@ -3,125 +3,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Расширенный отчёт по списаниям</title>
+    <title>Аналитика списаний</title>
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/components.css">
-    <link rel="stylesheet" href="/css/utilities.css">
-    <link rel="stylesheet" href="/css/mobile.css">
-    <link rel="stylesheet" href="/css/burger.css">
     <link rel="stylesheet" href="/css/pages/reports_writeoffs.css">
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#1a3c5e">
 </head>
 <body>
-
 <main class="report-page">
-    <div id="reportContent">
-        <div class="filters">
-            <label>С: <input type="date" id="dateFrom"></label>
-            <label>По: <input type="date" id="dateTo"></label>
-            <select id="filterDepartment" class="filter-select admin-only">
+    <!-- Фильтры -->
+    <div class="filters-card">
+        <div class="filter-group">
+            <label>Период с</label>
+            <input type="date" id="dateFrom">
+        </div>
+        <div class="filter-group">
+            <label>по</label>
+            <input type="date" id="dateTo">
+        </div>
+        <div class="filter-group">
+            <label>Отдел</label>
+            <select id="filterDepartment" class="filter-select">
                 <option value="">Все отделы</option>
             </select>
+        </div>
+        <div class="filter-group">
+            <label>Оборудование</label>
             <select id="filterEquipment" class="filter-select">
-    <option value="">Все оборудование</option>
-</select>
-            <select id="filterStatus" class="filter-select">
-                <option value="">Все статусы</option>
-                <option value="approved">Подтверждён</option>
-                <option value="rejected">Отклонён</option>
-                <option value="pending">Ожидает</option>
+                <option value="">Всё оборудование</option>
             </select>
-            <button class="btn btn-primary btn-sm" id="btnLoad">Загрузить</button>
-            <button class="btn btn-outline btn-sm" id="btnDownloadPdf">📄 PDF</button>
         </div>
+        <button class="btn btn-primary" id="btnLoad" style="height: 40px;">Сформировать</button>
+        <button class="btn btn-outline" id="btnExport" style="height: 40px;">📊 В Excel</button>
+    </div>
 
-        <!-- Метрики -->
-        <div class="metrics-row" id="metricsRow">
-            <div class="metric-card"><span>Всего списаний</span><strong id="metricTotalCount">0</strong></div>
-            <div class="metric-card"><span>Списано единиц</span><strong id="metricTotalQty">0</strong></div>
-            <div class="metric-card"><span>Среднее в день</span><strong id="metricAvg">0</strong></div>
-            <div class="metric-card"><span>Активных отделов</span><strong id="metricDepts">0</strong></div>
+    <!-- Метрики -->
+    <div class="metrics-grid" id="metricsGrid">
+        <div class="metric-card">
+            <span>Всего заявок</span>
+            <strong id="metricReqCount">0</strong>
         </div>
+        <div class="metric-card">
+            <span>Списано единиц</span>
+            <strong id="metricTotalQty">0</strong>
+        </div>
+        <div class="metric-card">
+            <span>Средний расход (за заявку)</span>
+            <strong id="metricAvg">0</strong>
+        </div>
+    </div>
 
-        <!-- Графики -->
+    <!-- Графики -->
+    <div class="charts-grid">
         <div class="card">
-    <h2>Списания по отделам</h2>
-    <div class="chart-container" style="max-height: 300px;"><canvas id="chartDepartments"></canvas></div>
-</div>
-        <div class="card">
-            <h2>Динамика по дням</h2>
+            <h3>Динамика расхода</h3>
             <div class="chart-container"><canvas id="chartDaily"></canvas></div>
         </div>
-
         <div class="card">
-            <h2>Списания по месяцам</h2>
-            <div class="chart-container"><canvas id="chartMonthly"></canvas></div>
+            <h3>Расход по оборудованию</h3>
+            <div class="chart-container"><canvas id="chartEquip"></canvas></div>
         </div>
-
         <div class="card">
-            <h2>Топ-10 позиций</h2>
+            <h3>ТОП-5 запчастей</h3>
             <div class="chart-container"><canvas id="chartTopItems"></canvas></div>
         </div>
-
-        <div class="card">
-            <h2>По оборудованию</h2>
-            <div class="chart-container"><canvas id="chartEquipment"></canvas></div>
-        </div>
-
-        <div class="card">
-            <h2>Распределение по статусам</h2>
-            <div class="chart-container"><canvas id="chartStatus"></canvas></div>
-        </div>
-
-        <div class="card">
-    <h2>Расход запчастей по оборудованию</h2>
-    <div class="table-wrapper">
-        <table class="table-compact" id="equipDetailsTable">
-            <thead>
-                <tr>
-                    <th>Оборудование</th>
-                    <th>Код запчасти</th>
-                    <th>Наименование</th>
-                    <th>Расход</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
     </div>
-</div>
 
-        <!-- Таблица детализации -->
-        <div class="card">
-            <h2>Детализация</h2>
-            <div class="table-wrapper">
-                <table class="table-compact" id="detailsTable">
-                    <thead><tr><th>ID</th><th>Дата</th><th>Код</th><th>Наименование</th><th>Кол-во</th><th>Оборудование</th><th>Статус</th><th>Отдел</th></tr></thead>
-                    <tbody></tbody>
-                    <tfoot>
-                <tr style="font-weight: bold; background: #f7f9fb;">
-                    <td colspan="3" style="text-align: right;">ИТОГО:</td>
-                    <td id="tableTotalQty">0</td>
-                    <td colspan="2"></td>
-                </tr>
-            </tfoot>
-                </table>
-            </div>
+    <!-- Детализация по оборудованию -->
+    <div class="card">
+        <h3>Детализация: Какие запчасти ушли на какое оборудование</h3>
+        <div class="table-wrapper">
+            <table class="table-compact" id="tableEquipDetails">
+                <thead>
+                    <tr>
+                        <th style="width: 30%;">Оборудование</th>
+                        <th style="width: 20%;">Код запчасти</th>
+                        <th style="width: 35%;">Наименование</th>
+                        <th style="width: 15%; text-align: right;">Расход</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
         </div>
     </div>
 </main>
-    
+
 <script src="/js/library/chart.min.js"></script>
-<script src="/js/library/html2canvas.min.js"></script>
-<script src="/js/library/jspdf.umd.min.js"></script>
 <script src="/js/library/xlsx.full.min.js"></script>
 <script src="/js/utils/dom.js"></script>
 <script src="/js/utils/auth.js"></script>
-<script src="/js/components/profile-ui.js"></script>
 <script src="/js/components/layout.js"></script>
 <script src="/js/pages/reports_writeoffs.js"></script>
-
-
 </body>
 </html>
