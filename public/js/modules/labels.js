@@ -7,6 +7,9 @@
 
   let allItems = [];
 
+  // Включаем историю поиска
+    initSearchHistory('searchItems');
+
   fetch('/api/labels/items', { headers: { 'Authorization': `Bearer ${token}` } })
     .then(r => r.json())
     .then(items => {
