@@ -69,3 +69,61 @@ function debounce(fn, delay) {
         timer = setTimeout(() => fn.apply(this, args), delay);
     };
 }
+
+/**
+ * Добавляет историю поиска к инпуту.
+ * @param {string} inputId - ID элемента input
+ */
+function initSearchHistory(inputId) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+
+    const listId = `${inputId}-history`;
+    let datalist = document.getElementById(listId);
+    
+    // Создаем datalist, если его еще нет
+    if (!datalist) {
+        datalist = document.createElement('datalist');
+        datalist.id = listId;
+        document.body.appendChild(datalist);
+        input.setAttribute('list', listId);
+    }
+
+    // Уникальный ключ для хранения в localStorage
+    const storageKey = `search_history_${inputId}`;
+
+    // Обновляем список в datalist
+    function updateHistoryUI() {
+        const history = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        datalist.innerHTML = history.map(item => `<option value="${escapeHtml(item)}"></option>`).join('');
+    }
+
+    // Инициализация при загрузке
+    updateHistoryUI();
+
+    // Функция сохранения запроса
+    const saveSearch = () => {
+        const val = input.value.trim();
+        if (!val || val.length < 2) return; // Игнорируем пустые и слишком короткие запросы
+
+        let history = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        
+        // Удаляем дубликат, если он уже есть (чтобы переместить наверх)
+        history = history.filter(item => item.toLowerCase() !== val.toLowerCase());
+        
+        // Добавляем в начало
+        history.unshift(val);
+        
+        // Оставляем только последние 7 записей
+        if (history.length > 7) history = history.slice(0, 7);
+
+        localStorage.setItem(storageKey, JSON.stringify(history));
+        updateHistoryUI();
+    };
+
+    // Сохраняем при нажатии Enter или когда поле теряет фокус (но срабатывает только при изменении)
+    input.addEventListener('change', saveSearch);
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') saveSearch();
+    });
+}
