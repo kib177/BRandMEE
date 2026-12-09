@@ -9,12 +9,12 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
     
     if (!from || !to) return res.status(400).json({ error: 'Укажите период' });
 
-    // Базовые условия
+    // Базовые условия + Исключаем "расходники"
     let whereClause = `
       WHERE wo.status = 'approved' 
         AND wo.requested_at >= $1 
         AND wo.requested_at <= $2 
-        AND (pt.name IS NULL OR pt.name NOT ILIKE '%Расходник%')
+        AND (pt.name IS NULL OR pt.name NOT ILIKE '%расходник%')
     `;
     const params = [from, to + ' 23:59:59'];
     let paramCount = 3;
@@ -24,15 +24,11 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
     const userDept = req.user.department_id;
 
     if (userRole === 'admin') {
-        // Админ может смотреть любой отдел (или все, если не выбран)
         if (department_id) {
             whereClause += ` AND wo.department_id = $${paramCount++}`;
             params.push(department_id);
         }
     } else {
-        // ВСЕ ОСТАЛЬНЫЕ видят ТОЛЬКО свой отдел. 
-        // Даже если они подделают запрос и передадут чужой department_id, 
-        // сервер это проигнорирует.
         whereClause += ` AND wo.department_id = $${paramCount++}`;
         params.push(userDept);
     }
@@ -42,7 +38,7 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
       params.push(equipment_id);
     }
 
-    // Джоины для получения типа запчасти (остается без изменений)
+    // Джоины для получения типа запчасти
     const joinClause = `
       LEFT JOIN inventory i ON wo.item_code = i.code AND wo.department_id = i.department_id
       LEFT JOIN part_types pt ON i.type_id = pt.id
