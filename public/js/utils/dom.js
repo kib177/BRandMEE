@@ -121,8 +121,14 @@ function initSearchHistory(inputId) {
         updateHistoryUI();
     };
 
-    // Сохраняем при нажатии Enter или когда поле теряет фокус (но срабатывает только при изменении)
-    input.addEventListener('change', saveSearch);
+    // Оборачиваем сохранение в debounce на 2000 мс (2 секунды)
+    // Функция debounce уже есть в этом файле dom.js
+    const debouncedSave = debounce(saveSearch, 2000);
+
+    // 1. Сохраняем через 2 секунды после того, как пользователь перестал печатать
+    input.addEventListener('input', debouncedSave);
+    
+    // 2. Оставляем моментальное сохранение по нажатию на Enter (для удобства)
     input.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') saveSearch();
     });
