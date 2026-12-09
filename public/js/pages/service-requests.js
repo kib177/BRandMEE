@@ -15,11 +15,16 @@
     const canManage = () =>
         currentUser && ['admin', 'moderator', 'storekeeper'].includes(currentUser.role);
 
-     const statusLabel = (s) => ({
+    // Оставляем только те статусы, которые ты указал в фильтре (и fallback для остальных)
+    const statusLabel = (s) => ({
         draft: 'Черновик',
         in_progress: 'В работе',
         done: 'Выполнено',
-        cancelled: 'Отменена'
+        cancelled: 'Отменено',
+        // На всякий случай, если в базе остались старые
+        submitted: 'Подана',
+        approved: 'Согласована',
+        rejected: 'Отклонена'
     }[s] || s);
 
     async function loadEquipment() {
@@ -37,13 +42,12 @@
 
     async function loadInventory() {
         try {
-            // Запрашиваем очень большой лимит, чтобы получить все запчасти для поиска
             const r = await fetch(`${INV_API}?limit=10000`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (!r.ok) return;
             const json = await r.json();
-            allInventory = json.data || []; // ИСПРАВЛЕНИЕ: берем массив из поля data
+            allInventory = json.data || []; 
         } catch (e) {
             allInventory = [];
         }
@@ -67,25 +71,39 @@
 
     function renderSummary() {
         const s = { total: currentData.length, draft: 0, in_progress: 0, done: 0, cancelled: 0 };
-        currentData.forEach(x => { if (s[x.status] !== undefined) s[x.status]++; });
-        document.getElementById('srSumTotal').textContent      = s.total;
-        document.getElementById('srSumIn_progress').textContent   = s.in_progress;
-        document.getElementById('srSumDone').textContent       = s.done;
-        document.getElementById('srSumCancelled').textContent       = s.cancelled;
+        currentData.forEach(x => { 
+            if (x.status === 'cancelled' || x.status === 'rejected') s.cancelled++;
+            else if (s[x.status] !== undefined) s[x.status]++; 
+        });
         
-        // ИСПРАВЛЕНИЕ 2: Обновляем счетчик отклоненных, если он есть в HTML
-        const sumCancelled = document.getElementById('srSumCancelled');
-        if (sumCancelld) sumCancelld.textContent = s.cancelled;
+        // Проверяем наличие элементов перед обновлением (чтобы не было ошибок)
+        const elTotal = document.getElementById('srSumTotal');
+        if (elTotal) elTotal.textContent = s.total;
+        
+        const elDraft = document.getElementById('srSumDraft');
+        if (elDraft) elDraft.textContent = s.draft;
+        
+        const elInProgress = document.getElementById('srSumInProgress');
+        if (elInProgress) elInProgress.textContent = s.in_progress;
+        
+        const elDone = document.getElementById('srSumDone');
+        if (elDone) elDone.textContent = s.done;
+        
+        // Если в HTML остался блок для отмененных/отклоненных
+        const elCancelled = document.getElementById('srSumRejected') || document.getElementById('srSumCancelled');
+        if (elCancelled) elCancelled.textContent = s.cancelled;
     }
 
     function renderTable() {
         const tbody = document.querySelector('#srTable tbody');
         if (!currentData.length) {
-            tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:2rem;">Нет ДЗ</td></tr>';
+            // colspan="9" так как теперь 9 колонок
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:2rem;">Нет ДЗ</td></tr>';
             return;
         }
 
-                tbody.innerHTML = currentData.map(sr => `
+        // СТРОГО 9 КОЛОНОК КАК В ТВОЕМ HTML
+        tbody.innerHTML = currentData.map(sr => `
             <tr class="status-${sr.status}" data-id="${sr.id}" style="cursor:pointer;">
                 <td>${escapeHtml(sr.number || '—')}</td>
                 <td>${new Date(sr.created_at).toLocaleDateString('ru')}</td>
@@ -224,7 +242,6 @@
         const sr = await r.json();
 
         currentViewData = sr;
-
         await loadInventory();
 
         selectedParts = (sr.parts || []).map(p => ({
@@ -258,7 +275,9 @@
         const t = document.getElementById('srViewTitle');
         t.textContent = `ДЗ ${sr.number ? '№' + sr.number : '#' + sr.id}: ${sr.title}`;
 
-        const statuses = ['draft', 'in_progress','done', 'cancelled'];
+        // Оставляем только те статусы, которые есть в фильтре
+        const statuses = ['draft', 'in_progress', 'done', 'cancelled'];
+        
         const statusSel = canManage() && sr.status !== 'done'
             ? `<select id="srStatusSelect" class="status-select">
                    ${statuses.map(s => `<option value="${s}" ${sr.status === s ? 'selected' : ''}>${statusLabel(s)}</option>`).join('')}
@@ -657,13 +676,10 @@
         loadList();
     });
 
-       // Первичная загрузка: ждем, пока auth.js загрузит пользователя
     const initPage = () => {
-        // Если пользователь уже загружен (или его нет, но токен есть)
         if (typeof currentUser !== 'undefined' && currentUser !== null) {
             loadList();
         } else {
-            // Если еще грузится, проверяем через 100 мс
             setTimeout(initPage, 100);
         }
     };
