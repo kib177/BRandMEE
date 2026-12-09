@@ -12,23 +12,26 @@
     flex-wrap: wrap;
     margin-bottom: 1rem;
 }
-
+/* ===== ФИЛЬТРЫ ===== */
 .filters-card {
     background: var(--card-bg);
-    padding: 1rem 1.5rem;
+    padding: 1.5rem;
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: row; /* Выстраиваем в ряд */
+    flex-wrap: wrap;     /* Разрешаем перенос на мобилках */
     gap: 1rem;
     align-items: flex-end;
     margin-bottom: 1.5rem;
+    width: 100%;
 }
 
 .filter-group {
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
+    flex: 1 1 120px; /* Позволяем растягиваться */
 }
 
 .filter-group label {
@@ -44,8 +47,10 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     font-size: 0.9rem;
-    min-width: 150px;
-} /* Метрики */
+    width: 100%;
+}
+
+ /* Метрики */
 .metrics-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -76,12 +81,18 @@
     margin-top: 0.3rem;
 }
 
-/* Графики */
+/* ===== ГРАФИКИ (Сетка) ===== */
 .charts-grid {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr; /* Две колонки по 50% */
     gap: 1rem;
     margin-bottom: 1.5rem;
+    width: 100%;
+}
+
+/* Класс для графика на всю ширину */
+.chart-full-width {
+    grid-column: 1 / -1; /* Растягиваем от первой до последней колонки (100%) */
 }
 
 @media (max-width: 1024px) {
@@ -92,7 +103,7 @@
 
 .chart-container {
     position: relative;
-    height: 250px;
+    height: 300px;
     width: 100%;
 }
 
