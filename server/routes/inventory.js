@@ -359,61 +359,6 @@ router.post('/bulk', authMiddleware, resolveDepartment, async (req, res) => {
   }
 });
 
-/ Обновление позиции (Редактирование)
-router.put('/:code', authMiddleware, requireRole('admin', 'moderator', 'storekeeper'), async (req, res) => {
-  const { code } = req.params;
-  const { name, model, type_id, equipment_ids, location, unit, quantity, date } = req.body;
-
-  // ИСПРАВЛЕНИЕ: Конвертируем дату из ДД.ММ.ГГГГ в ГГГГ-ММ-ДД для PostgreSQL
-  let dbDate = date;
-  if (date && date.includes('.')) {
-      const parts = date.split('.');
-      if (parts.length === 3) dbDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
-    // 1. Обновляем саму позицию
-    const result = await client.query(`
-      UPDATE inventory 
-      SET name = $1, model = $2, type_id = $3, location = $4, 
-          unit = $5, quantity = $6, date = $7, updated_at = CURRENT_TIMESTAMP
-      WHERE code = $8
-      RETURNING code
-    `, [name, model, type_id || null, location, unit, quantity, dbDate, code]);
-
-    if (result.rowCount === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Позиция не найдена' });
-    }
-
-    // 2. Обновляем связи с оборудованием
-    if (Array.isArray(equipment_ids)) {
-      // Удаляем старые связи
-      await client.query('DELETE FROM inventory_equipment WHERE inventory_code = $1', [code]);
-      
-      // Добавляем новые
-      for (const eqId of equipment_ids) {
-        await client.query(
-          'INSERT INTO inventory_equipment (inventory_code, equipment_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
-          [code, eqId]
-        );
-      }
-    }
-
-    await client.query('COMMIT');
-    res.json({ ok: true, code });
-  } catch (err) {
-    await client.query('ROLLBACK');
-    console.error('Ошибка обновления позиции:', err);
-    res.status(500).json({ error: 'Ошибка обновления: ' + err.message }); // Теперь ошибка будет видна
-  } finally {
-    client.release();
-  }
-});
-
 // ---------- DELETE /:code ----------
 router.delete('/:code', authMiddleware, resolveDepartment, async (req, res) => {
   try {
