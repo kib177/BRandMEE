@@ -1,6 +1,6 @@
 /* Стили страницы расширенного отчёта по списаниям */
 .report-page {
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 2rem auto;
     padding: 0 1rem;
 }
@@ -13,11 +13,87 @@
     margin-bottom: 1rem;
 }
 
+.filters-card {
+    background: var(--card-bg);
+    padding: 1rem 1.5rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+    margin-bottom: 1.5rem;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.filter-group label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+}
+
+.filter-group input,
+.filter-group select {
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    min-width: 150px;
+} /* Метрики */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.metric-card {
+    background: var(--card-bg);
+    padding: 1rem 1.5rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border-left: 4px solid var(--accent);
+    display: flex;
+    flex-direction: column;
+}
+
+.metric-card span {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.metric-card strong {
+    font-size: 1.8rem;
+    color: var(--primary);
+    margin-top: 0.3rem;
+}
+
+/* Графики */
+.charts-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 1024px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .chart-container {
     position: relative;
+    height: 250px;
     width: 100%;
-    max-height: 400px;
-    margin-bottom: 1rem;
 }
 
 canvas {
@@ -30,14 +106,20 @@ canvas {
     font-size: 0.85rem;
 }
 
-.table-compact th,
-.table-compact td {
-    padding: 0.4rem;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
+.card h3 {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    color: var(--primary);
 }
 
+/* Таблица */
 .table-compact th {
     background: #f7f9fb;
-    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.table-compact td {
+    vertical-align: middle;
 }
