@@ -14,7 +14,7 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
       WHERE wo.status = 'approved' 
         AND wo.requested_at >= $1 
         AND wo.requested_at <= $2 
-        AND (pt.name IS NULL OR pt.name NOT ILIKE '%расход%') -- ИСПРАВЛЕНО: теперь ловит любые "расходные" материалы
+        AND pt.name NOT ILIKE '%расход%' -- ТЕПЕРЬ ЖЕСТКО ИСКЛЮЧАЕМ ВСЁ, ГДЕ ЕСТЬ СЛОВО РАСХОД
     `;
     const params = [from, to + ' 23:59:59'];
     let paramCount = 3;
@@ -37,9 +37,9 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
       params.push(equipment_id);
     }
 
-    // Джоины для получения типа запчасти (добавлен TRIM на всякий случай)
+    // УЛУЧШЕННЫЙ JOIN: приводим к верхнему регистру и убираем пробелы
     const joinClause = `
-      LEFT JOIN inventory i ON TRIM(wo.item_code) = TRIM(i.code) AND wo.department_id = i.department_id
+      LEFT JOIN inventory i ON UPPER(TRIM(wo.item_code)) = UPPER(TRIM(i.code)) AND wo.department_id = i.department_id
       LEFT JOIN part_types pt ON i.type_id = pt.id
     `;
 
@@ -112,4 +112,4 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
   }
 });
 
-module.exports = router; // Проверь наличие этой строки!
+module.exports = router;
