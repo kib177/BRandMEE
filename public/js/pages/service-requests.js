@@ -676,6 +676,9 @@
         loadList();
     });
 
+    // Включаем историю поиска
+    initSearchHistory('srSearch');
+
     const initPage = () => {
         if (typeof currentUser !== 'undefined' && currentUser !== null) {
             loadList();
