@@ -29,20 +29,13 @@ async function fetchInventory(params = {}) {
 }
 
 async function saveItem(item, isEdit = false) {
-    const url = isEdit 
-        ? `${API_BASE}/${encodeURIComponent(item.code)}` 
-        : API_BASE;
+    const url = isEdit ? `${API_BASE}/${encodeURIComponent(item.code)}` : API_BASE;
     const method = isEdit ? 'PUT' : 'POST';
-
     const res = await fetch(url, {
         method: method,
-        headers: { 
-            'Content-Type': 'application/json', 
-            'Authorization': `Bearer ${getToken()}` 
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
         body: JSON.stringify(item)
     });
-
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || 'Ошибка сохранения');
