@@ -18,7 +18,6 @@
      const statusLabel = (s) => ({
         draft: 'Черновик',
         approved: 'Согласована',
-        in_progress: 'В работе',
         done: 'Выполнено',
         cancelled: 'Отменена'
     }[s] || s);
@@ -70,8 +69,6 @@
         const s = { total: currentData.length, draft: 0, in_progress: 0, approved: 0, done: 0, rejected: 0 };
         currentData.forEach(x => { if (s[x.status] !== undefined) s[x.status]++; });
         document.getElementById('srSumTotal').textContent      = s.total;
-        document.getElementById('srSumDraft').textContent      = s.draft;
-        document.getElementById('srSumInProgress').textContent = s.in_progress;
         document.getElementById('srSumApproved').textContent   = s.approved;
         document.getElementById('srSumDone').textContent       = s.done;
         document.getElementById('srSumCancelled').textContent       = s.cancelled;
