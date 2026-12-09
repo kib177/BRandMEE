@@ -348,10 +348,17 @@ router.post('/bulk', authMiddleware, resolveDepartment, async (req, res) => {
   }
 });
 
-// Обновление позиции (Редактирование)
+/ Обновление позиции (Редактирование)
 router.put('/:code', authMiddleware, requireRole('admin', 'moderator', 'storekeeper'), async (req, res) => {
   const { code } = req.params;
   const { name, model, type_id, equipment_ids, location, unit, quantity, date } = req.body;
+
+  // ИСПРАВЛЕНИЕ: Конвертируем дату из ДД.ММ.ГГГГ в ГГГГ-ММ-ДД для PostgreSQL
+  let dbDate = date;
+  if (date && date.includes('.')) {
+      const parts = date.split('.');
+      if (parts.length === 3) dbDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
 
   const client = await pool.connect();
   try {
@@ -364,14 +371,14 @@ router.put('/:code', authMiddleware, requireRole('admin', 'moderator', 'storekee
           unit = $5, quantity = $6, date = $7, updated_at = CURRENT_TIMESTAMP
       WHERE code = $8
       RETURNING code
-    `, [name, model, type_id, location, unit, quantity, date, code]);
+    `, [name, model, type_id || null, location, unit, quantity, dbDate, code]);
 
     if (result.rowCount === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Позиция не найдена' });
     }
 
-    // 2. Обновляем связи с оборудованием (если они переданы)
+    // 2. Обновляем связи с оборудованием
     if (Array.isArray(equipment_ids)) {
       // Удаляем старые связи
       await client.query('DELETE FROM inventory_equipment WHERE inventory_code = $1', [code]);
@@ -390,7 +397,7 @@ router.put('/:code', authMiddleware, requireRole('admin', 'moderator', 'storekee
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('Ошибка обновления позиции:', err);
-    res.status(500).json({ error: 'Ошибка обновления на сервере' });
+    res.status(500).json({ error: 'Ошибка обновления: ' + err.message }); // Теперь ошибка будет видна
   } finally {
     client.release();
   }
