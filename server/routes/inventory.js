@@ -267,41 +267,52 @@ router.get('/:code', async (req, res) => {
 });
 
 // ---------- POST / (добавление/обновление) ----------
-router.post('/', authMiddleware, resolveDepartment, async (req, res) => {
+// Обновление позиции (Редактирование)
+router.put('/:code', authMiddleware, requireRole('admin', 'moderator', 'storekeeper'), async (req, res) => {
+  const { code } = req.params;
+  const { name, model, type_id, equipment_ids, location, unit, quantity, date, department_id } = req.body;
+
+  // Конвертируем дату из ДД.ММ.ГГГГ в ГГГГ-ММ-ДД для PostgreSQL
+  let dbDate = date;
+  if (date && date.includes('.')) {
+      const parts = date.split('.');
+      if (parts.length === 3) dbDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+
+  // Если department_id не пришел, берем дефолтный или 1
+  const deptId = department_id || (req.user.role === 'admin' ? 1 : req.user.department_id);
+
+  const client = await pool.connect();
   try {
-    const { code, name, model, type_id, equipment_ids, location, unit, quantity, date } = req.body;
-    if (!code || !name || !date) {
-      return res.status(400).json({ error: 'code, name, date обязательны' });
+    await client.query('BEGIN');
+
+    // 1. Обновляем саму позицию
+    const result = await client.query(`
+      UPDATE inventory 
+      SET name = $1, model = $2, type_id = $3, location = $4, 
+          unit = $5, quantity = $6, date = $7, updated_at = CURRENT_TIMESTAMP
+      WHERE code = $8 AND department_id = $9
+      RETURNING code
+    `, [name, model, type_id || null, location, unit, quantity, dbDate, code, deptId]);
+
+    if (result.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Позиция не найдена в вашем отделе' });
     }
 
-    let departmentId = req.allowedDepartmentId;
-    if (!departmentId) {
-      departmentId = req.body.department_id || 1;
+    // 2. Обновляем связи с оборудованием через готовую функцию
+    if (Array.isArray(equipment_ids)) {
+      await saveEquipmentLinks(client, code, deptId, equipment_ids);
     }
 
-    await pool.query(`
-      INSERT INTO inventory (code, department_id, name, model, type_id, location, unit, quantity, date, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TO_DATE($9, 'DD.MM.YYYY'), CURRENT_TIMESTAMP)
-      ON CONFLICT (code, department_id) DO UPDATE SET
-        name = EXCLUDED.name, model = EXCLUDED.model, type_id = EXCLUDED.type_id,
-        location = EXCLUDED.location,
-        unit = EXCLUDED.unit, quantity = EXCLUDED.quantity, date = EXCLUDED.date,
-        updated_at = CURRENT_TIMESTAMP
-    `, [code, departmentId, name, model, type_id || null, location, unit, quantity, date]);
-
-    if (equipment_ids && Array.isArray(equipment_ids)) {
-      const client = await pool.connect();
-      try {
-        await saveEquipmentLinks(client, code, departmentId, equipment_ids);
-      } finally {
-        client.release();
-      }
-    }
-
+    await client.query('COMMIT');
     res.json({ ok: true, code });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка сохранения' });
+    await client.query('ROLLBACK');
+    console.error('Ошибка обновления позиции:', err);
+    res.status(500).json({ error: 'Ошибка обновления: ' + err.message });
+  } finally {
+    client.release();
   }
 });
 
