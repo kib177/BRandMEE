@@ -104,7 +104,7 @@ function initSearchHistory(inputId) {
     // Функция сохранения запроса
     const saveSearch = () => {
         const val = input.value.trim();
-        if (!val || val.length < 2) return; // Игнорируем пустые и слишком короткие запросы
+        if (!val || val.length < 4) return; // Игнорируем пустые и слишком короткие запросы
 
         let history = JSON.parse(localStorage.getItem(storageKey) || '[]');
         
