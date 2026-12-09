@@ -74,6 +74,7 @@
         document.getElementById('srSumInProgress').textContent = s.in_progress;
         document.getElementById('srSumApproved').textContent   = s.approved;
         document.getElementById('srSumDone').textContent       = s.done;
+        document.getElementById('srSumCancelled').textContent       = s.cancelled;
         
         // ИСПРАВЛЕНИЕ 2: Обновляем счетчик отклоненных, если он есть в HTML
         const sumRejected = document.getElementById('srSumRejected');
