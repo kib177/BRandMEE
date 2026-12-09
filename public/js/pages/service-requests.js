@@ -17,7 +17,7 @@
 
      const statusLabel = (s) => ({
         draft: 'Черновик',
-        approved: 'В работе',
+        in_progress: 'В работе',
         done: 'Выполнено',
         cancelled: 'Отменена'
     }[s] || s);
@@ -66,16 +66,16 @@
     }
 
     function renderSummary() {
-        const s = { total: currentData.length, draft: 0, in_progress: 0, approved: 0, done: 0, rejected: 0 };
+        const s = { total: currentData.length, draft: 0, in_progress: 0, done: 0, cancelled: 0 };
         currentData.forEach(x => { if (s[x.status] !== undefined) s[x.status]++; });
         document.getElementById('srSumTotal').textContent      = s.total;
-        document.getElementById('srSumApproved').textContent   = s.approved;
+        document.getElementById('srSumIn_progress').textContent   = s.in_progress;
         document.getElementById('srSumDone').textContent       = s.done;
         document.getElementById('srSumCancelled').textContent       = s.cancelled;
         
         // ИСПРАВЛЕНИЕ 2: Обновляем счетчик отклоненных, если он есть в HTML
-        const sumRejected = document.getElementById('srSumRejected');
-        if (sumRejected) sumRejected.textContent = s.rejected;
+        const sumCancelled = document.getElementById('srSumCancelled');
+        if (sumCancelld) sumCancelld.textContent = s.cancelled;
     }
 
     function renderTable() {
@@ -258,7 +258,7 @@
         const t = document.getElementById('srViewTitle');
         t.textContent = `ДЗ ${sr.number ? '№' + sr.number : '#' + sr.id}: ${sr.title}`;
 
-        const statuses = ['draft', 'approved','in_progress','done', 'cancelled'];
+        const statuses = ['draft', 'in_progress','done', 'cancelled'];
         const statusSel = canManage() && sr.status !== 'done'
             ? `<select id="srStatusSelect" class="status-select">
                    ${statuses.map(s => `<option value="${s}" ${sr.status === s ? 'selected' : ''}>${statusLabel(s)}</option>`).join('')}
