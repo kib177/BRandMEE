@@ -116,3 +116,5 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
     res.status(500).json({ error: 'Ошибка сервера' });
   }
 });
+
+module.exports = router;
