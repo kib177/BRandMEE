@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
-const { authMiddleware, requireRole } = require('../middleware/auth');
+const { authMiddleware } = require('../middleware/auth');
 
 router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
   try {
@@ -9,17 +9,16 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
     
     if (!from || !to) return res.status(400).json({ error: 'Укажите период' });
 
-    // Базовые условия + Исключаем "расходники"
+    // Базовые условия
     let whereClause = `
       WHERE wo.status = 'approved' 
         AND wo.requested_at >= $1 
         AND wo.requested_at <= $2 
-        AND (pt.name IS NULL OR pt.name NOT ILIKE '%расходник%')
+        AND (pt.name IS NULL OR pt.name NOT ILIKE '%расход%') -- ИСПРАВЛЕНО: теперь ловит любые "расходные" материалы
     `;
     const params = [from, to + ' 23:59:59'];
     let paramCount = 3;
 
-    // ЖЕСТКАЯ ПРОВЕРКА ПРАВ
     const userRole = req.user.role;
     const userDept = req.user.department_id;
 
@@ -38,9 +37,9 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
       params.push(equipment_id);
     }
 
-    // Джоины для получения типа запчасти
+    // Джоины для получения типа запчасти (добавлен TRIM на всякий случай)
     const joinClause = `
-      LEFT JOIN inventory i ON wo.item_code = i.code AND wo.department_id = i.department_id
+      LEFT JOIN inventory i ON TRIM(wo.item_code) = TRIM(i.code) AND wo.department_id = i.department_id
       LEFT JOIN part_types pt ON i.type_id = pt.id
     `;
 
@@ -113,4 +112,4 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
   }
 });
 
-module.exports = router;
+module.exports = router; // Проверь наличие этой строки!
