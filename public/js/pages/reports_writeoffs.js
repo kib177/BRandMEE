@@ -14,24 +14,54 @@
     document.getElementById('dateFrom').value = firstDay.toISOString().split('T')[0];
 
     // 2. Загрузка справочников
-    async function loadFilters() {
+   async function loadFilters() {
+        // Ждем загрузки currentUser (так как auth.js может грузиться параллельно)
+        if (typeof currentUser === 'undefined' || currentUser === null) {
+            setTimeout(loadFilters, 100);
+            return;
+        }
+
+        const deptSelect = document.getElementById('filterDepartment');
+        const deptGroup = deptSelect?.closest('.filter-group');
+
+        // Если это НЕ админ — прячем селект и показываем название его отдела
+        if (currentUser.role !== 'admin' && deptGroup) {
+            // Получаем название отдела (если оно не пришло в токене, подгружаем справочник)
+            let deptName = currentUser.department_name || 'Ваш отдел';
+            
+            deptGroup.innerHTML = `
+                <label>Отдел</label>
+                <div style="padding: 0.55rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #f8fafc; color: #555; font-weight: 600;">
+                    ${deptName}
+                </div>
+            `;
+        }
+
         try {
             const [deptRes, equipRes] = await Promise.all([
                 fetch('/api/directories/departments', { headers: { 'Authorization': `Bearer ${token}` } }),
                 fetch('/api/directories/equipment', { headers: { 'Authorization': `Bearer ${token}` } })
             ]);
             
-            if (deptRes.ok) {
+            // Заполняем селект отделов (он останется видимым только для админа)
+            if (deptRes.ok && deptSelect) {
                 const depts = await deptRes.json();
-                document.getElementById('filterDepartment').innerHTML += 
+                deptSelect.innerHTML = '<option value="">Все отделы</option>' +
                     depts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+                
+                // Если это не админ, принудительно ставим его отдел в значение
+                if (currentUser.role !== 'admin') {
+                    deptSelect.value = currentUser.department_id;
+                }
             }
+            
+            // Заполняем селект оборудования
             if (equipRes.ok) {
                 const equips = await equipRes.json();
-                document.getElementById('filterEquipment').innerHTML += 
+                document.getElementById('filterEquipment').innerHTML = '<option value="">Всё оборудование</option>' +
                     equips.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
             }
-        } catch (e) { console.error('Ошибка фильтров', e); }
+        } catch (e) { console.error('Ошибка загрузки фильтров', e); }
     }
 
     // 3. Загрузка отчета
