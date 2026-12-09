@@ -14,7 +14,7 @@ router.get('/new-writeoff-report', authMiddleware, async (req, res) => {
       WHERE wo.status = 'approved' 
         AND wo.requested_at >= $1 
         AND wo.requested_at <= $2 
-        AND (pt.name IS NULL OR pt.name NOT ILIKE '%расходник%')
+        AND (pt.name IS NULL OR pt.name NOT ILIKE '%Расходник%')
     `;
     const params = [from, to + ' 23:59:59'];
     let paramCount = 3;
