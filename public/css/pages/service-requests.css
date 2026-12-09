@@ -99,6 +99,7 @@
     white-space: normal; /* РАЗРЕШАЕМ ПЕРЕНОС СТРОК */
     word-wrap: break-word; /* Ломаем длинные слова, если не влезают */
 }
+
 .sr-table th {
     background: #f7f9fb;
     font-size: 0.7rem;
