@@ -24,6 +24,9 @@
             <select id="filterDepartment" class="filter-select admin-only">
                 <option value="">Все отделы</option>
             </select>
+            <select id="filterEquipment" class="filter-select">
+    <option value="">Все оборудование</option>
+</select>
             <select id="filterStatus" class="filter-select">
                 <option value="">Все статусы</option>
                 <option value="approved">Подтверждён</option>
@@ -71,6 +74,23 @@
             <h2>Распределение по статусам</h2>
             <div class="chart-container"><canvas id="chartStatus"></canvas></div>
         </div>
+
+        <div class="card">
+    <h2>Расход запчастей по оборудованию</h2>
+    <div class="table-wrapper">
+        <table class="table-compact" id="equipDetailsTable">
+            <thead>
+                <tr>
+                    <th>Оборудование</th>
+                    <th>Код запчасти</th>
+                    <th>Наименование</th>
+                    <th>Расход</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
 
         <!-- Таблица детализации -->
         <div class="card">
