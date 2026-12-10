@@ -12,7 +12,8 @@
     let currentViewId = null;
     let currentViewData = null;
 
-    const canManage = () =>
+   const canManage = () => !!currentUser;
+     const canChangeStatus = () => 
         currentUser && ['admin', 'moderator', 'storekeeper'].includes(currentUser.role);
 
     // Оставляем только те статусы, которые ты указал в фильтре (и fallback для остальных)
@@ -278,7 +279,7 @@
         // Оставляем только те статусы, которые есть в фильтре
         const statuses = ['draft', 'in_progress', 'done', 'cancelled'];
         
-        const statusSel = canManage() && sr.status !== 'done'
+        const statusSel = canChangeStatus() && sr.status !== 'done'
             ? `<select id="srStatusSelect" class="status-select">
                    ${statuses.map(s => `<option value="${s}" ${sr.status === s ? 'selected' : ''}>${statusLabel(s)}</option>`).join('')}
                </select>
