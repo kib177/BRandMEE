@@ -1,5 +1,6 @@
-// mailing.js – логика страницы рассылки, без inline-скриптов
+// admin_mailing.js – логика страницы рассылки
 document.addEventListener('DOMContentLoaded', () => {
+  const token = localStorage.getItem('token');
   if (!token) {
     window.location.href = '/welcome.html';
     return;
@@ -9,14 +10,20 @@ document.addEventListener('DOMContentLoaded', () => {
   fetch('/api/mailing/data', {
     headers: { 'Authorization': `Bearer ${token}` }
   })
-    .then(r => r.json())
+    .then(r => {
+      if (!r.ok) throw new Error('Ошибка загрузки данных');
+      return r.json();
+    })
     .then(data => {
       const select = document.getElementById('departmentsSelect');
       if (select) {
-        select.innerHTML = data.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+        select.innerHTML = data.departments.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
       }
     })
-    .catch(err => console.error('Ошибка загрузки отделов:', err));
+    .catch(err => {
+      console.error(err);
+      showToast('Не удалось загрузить отделы', 'error');
+    });
 
   // Переключение типа получателей
   const recipientRadios = document.querySelectorAll('input[name="recipientType"]');
@@ -47,31 +54,25 @@ document.addEventListener('DOMContentLoaded', () => {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const recipientType = document.querySelector('input[name="recipientType"]:checked').value;
+    const checkedRadio = document.querySelector('input[name="recipientType"]:checked');
+    if (!checkedRadio) return showToast('Выберите тип получателей', 'error');
+    
+    const recipientType = checkedRadio.value;
     let recipients = 'all';
 
     if (recipientType === 'emails') {
       recipients = emailsInput.value.trim();
-      if (!recipients) {
-        alert('Введите адреса');
-        return;
-      }
+      if (!recipients) return showToast('Введите email-адреса', 'error');
     } else if (recipientType === 'departments') {
       const selected = Array.from(deptsSelect.selectedOptions).map(opt => opt.value);
-      if (selected.length === 0) {
-        alert('Выберите хотя бы один отдел');
-        return;
-      }
+      if (selected.length === 0) return showToast('Выберите хотя бы один отдел', 'error');
       recipients = selected.join(',');
     }
 
     const subject = document.getElementById('subject').value.trim();
     const text = document.getElementById('messageText').value.trim();
 
-    if (!subject || !text) {
-      alert('Заполните тему и текст');
-      return;
-    }
+    if (!subject || !text) return showToast('Заполните тему и текст письма', 'error');
 
     statusEl.textContent = 'Отправка...';
     statusEl.style.color = '#333';
@@ -86,12 +87,15 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify({ recipients, subject, text })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Ошибка');
+      if (!res.ok) throw new Error(data.error || 'Ошибка отправки');
+      
       statusEl.textContent = `Отправлено ${data.sent} писем`;
       statusEl.style.color = 'green';
+      showToast('Рассылка выполнена успешно', 'success');
     } catch (err) {
       statusEl.textContent = err.message;
       statusEl.style.color = 'red';
+      showToast(err.message, 'error');
     }
   });
 });
