@@ -1,5 +1,4 @@
 const API = '/api/write-offs';
-const token = localStorage.getItem('token'); // Безопасное получение токена
 
 async function loadDepartmentsForFilter() {
     try {
