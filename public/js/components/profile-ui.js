@@ -33,7 +33,6 @@ function injectMenu() {
     e.stopPropagation();
     const isHidden = dropdown.classList.contains('hidden');
     if (isHidden) {
-      // Позиционирование (как раньше)
       const btnRect = toggle.getBoundingClientRect();
       const menuWidth = dropdown.offsetWidth || 200;
       const spaceRight = window.innerWidth - btnRect.right;
@@ -60,24 +59,29 @@ function injectMenu() {
     }
   });
 
-  // Закрытие при клике по любому пункту меню (ссылке или кнопке профиля)
+  // Закрытие при клике по любому пункту меню
   dropdown.querySelectorAll('.dropdown-item').forEach(item => {
     item.addEventListener('click', () => {
       dropdown.classList.add('hidden');
     });
   });
 
-  // Предотвращаем закрытие при клике внутри самого меню
   dropdown.addEventListener('click', (e) => e.stopPropagation());
 
-  // Обработчик для кнопки профиля (если используется)
   document.getElementById('menuProfile').addEventListener('click', () => {
     openProfileModal();
   });
 
-  // Обновляем видимость пунктов сразу после создания меню
+  // Обновляем видимость пунктов
   if (typeof updateMenuVisibility === 'function') {
-    updateMenuVisibility(!!currentUser, currentUser?.role);
+    const isLoggedIn = typeof currentUser !== 'undefined' && currentUser !== null;
+    updateMenuVisibility(isLoggedIn, isLoggedIn ? currentUser.role : null);
+    
+    // СТРАХОВКА: Принудительно показываем "Отчет по списаниям" всем, кто залогинен
+    const reportsMenu = document.getElementById('menuReportsWriteoffs');
+    if (reportsMenu && isLoggedIn) {
+      reportsMenu.style.display = 'block';
+    }
   }
 }
 
@@ -122,18 +126,15 @@ function openProfileModal() {
   `;
   document.body.appendChild(overlay);
 
-  // Предзаполняем email из currentUser (если доступен)
   if (typeof currentUser !== 'undefined' && currentUser && currentUser.email) {
     overlay.querySelector('#newEmail').value = currentUser.email;
   }
 
-  // Закрытие по крестику или клику вне модалки
   overlay.querySelector('#closeProfileModal').addEventListener('click', () => overlay.remove());
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) overlay.remove();
   });
 
-  // Отправка формы
   overlay.querySelector('#profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const currentPassword     = overlay.querySelector('#currentPassword').value;
@@ -145,7 +146,6 @@ function openProfileModal() {
     const errEl = overlay.querySelector('#profileError');
     errEl.style.display = 'none';
 
-    // Проверка совпадения паролей
     if (newPassword || newPasswordConfirm) {
         if (newPassword !== newPasswordConfirm) {
             errEl.textContent = 'Пароли не совпадают';
@@ -179,12 +179,11 @@ function openProfileModal() {
         errEl.style.display = 'block';
         return;
       }
-      if (data.user) {
-        if (typeof currentUser !== 'undefined') {
-          currentUser.username = data.user.username;
-          currentUser.email = data.user.email;
-          currentUser.display_name = data.user.display_name;
-        }
+      // ИСПРАВЛЕНИЕ: Проверка, что currentUser не null
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        currentUser.username = data.user.username;
+        currentUser.email = data.user.email;
+        currentUser.display_name = data.user.display_name;
         if (typeof updateAuthUI === 'function') updateAuthUI();
       }
       overlay.remove();
@@ -193,7 +192,7 @@ function openProfileModal() {
       errEl.textContent = 'Ошибка сети';
       errEl.style.display = 'block';
     }
-});
+  });
 }
 
 if (document.readyState === 'loading') {
