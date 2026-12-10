@@ -79,9 +79,10 @@
 
 /* Основной контейнер */
 .main-container {
-    max-width: 1500px;
+    max-width: 1580px;
+    width: 96%;
     margin: 0 auto;
-    padding: 1.5rem;
+    padding: 1.2rem;
 }
 
 /* Карточки статистики */
