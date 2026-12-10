@@ -1,4 +1,5 @@
 const API = '/api/write-offs';
+const token = localStorage.getItem('token'); // Безопасное получение токена
 
 async function loadDepartmentsForFilter() {
     try {
@@ -7,10 +8,10 @@ async function loadDepartmentsForFilter() {
         });
         if (res.ok) {
             const depts = await res.json();
-            const select = $('#filterDepartment');
+            const select = document.getElementById('filterDepartment');
             if (select) {
                 select.innerHTML = '<option value="">🏢 Все отделы</option>' +
-                    depts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+                    depts.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
             }
         }
     } catch (e) {
@@ -29,8 +30,8 @@ async function init() {
         });
         if (!res.ok) throw new Error('Unauthorized');
         const data = await res.json();
-        if (data.user.role !== 'admin' && data.user.role !== 'moderator' && data.user.role !== 'storekeeper') {
-            alert('Доступ запрещён');
+        
+        if (!['admin', 'moderator', 'storekeeper'].includes(data.user.role)) {
             window.location.href = '/welcome.html';
             return;
         }
@@ -55,9 +56,8 @@ async function loadRequests(params = {}) {
         const res = await fetch(url, { headers: authHeaders() });
         if (!res.ok) {
             if (res.status === 401) {
-                alert('Сессия истекла, войдите заново');
                 localStorage.removeItem('token');
-                window.location.reload();
+                window.location.href = '/welcome.html';
                 return;
             }
             throw new Error('Ошибка загрузки');
@@ -65,48 +65,49 @@ async function loadRequests(params = {}) {
         const data = await res.json();
         renderTable(data);
     } catch (e) {
-        alert(e.message);
+        showToast(e.message, 'error');
     }
 }
 
 function renderTable(requests) {
-    const tbody = $('#requestsTable tbody');
+    const tbody = document.querySelector('#requestsTable tbody');
+    if (!tbody) return;
+    
     tbody.innerHTML = requests.map(r => `
         <tr>
             <td>${r.id}</td>
-            <td>${r.item_code}</td>
-            <td>${r.item_name}</td>
-            <td>${r.model || '—'}</td>                 <!-- артикул -->
+            <td>${escapeHtml(r.item_code)}</td>
+            <td>${escapeHtml(r.item_name)}</td>
+            <td>${escapeHtml(r.model || '—')}</td>
             <td>${r.quantity}</td>
-            <td>${r.unit}</td>
-            <td>${r.equipment_name || '—'}</td>
-            <td>${r.requester_display_name || r.requested_by}</td>
+            <td>${escapeHtml(r.unit)}</td>
+            <td>${escapeHtml(r.equipment_name || '—')}</td>
+            <td>${escapeHtml(r.requester_display_name || r.requested_by)}</td>
             <td>${new Date(r.requested_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })}</td>
             <td class="status" style="color:${r.status==='approved'?'green':r.status==='rejected'?'red':'orange'}">${r.status}</td>
-            <td title="${r.comment || ''}">${r.comment ? r.comment.substring(0, 30) + (r.comment.length > 30 ? '…' : '') : '—'}</td>
+            <td title="${escapeHtml(r.comment || '')}">${escapeHtml(r.comment ? r.comment.substring(0, 30) + (r.comment.length > 30 ? '…' : '') : '—')}</td>
             <td>
-  ${r.status === 'pending' ? `
-    <button class="btn btn-success btn-sm js-resolve" data-id="${r.id}" data-status="approved">✅</button>
-    <button class="btn btn-danger btn-sm js-resolve" data-id="${r.id}" data-status="rejected">❌</button>
-  ` : ''}
-  <button class="btn btn-outline btn-sm js-delete-request" data-id="${r.id}" title="Удалить заявку">🗑️</button>
-</td>
+              ${r.status === 'pending' ? `
+                <button class="btn btn-success btn-sm js-resolve" data-id="${r.id}" data-status="approved">✅</button>
+                <button class="btn btn-danger btn-sm js-resolve" data-id="${r.id}" data-status="rejected">❌</button>
+              ` : ''}
+              <button class="btn btn-outline btn-sm js-delete-request" data-id="${r.id}" title="Удалить заявку">🗑️</button>
+            </td>
         </tr>
     `).join('');
 
     tbody.removeEventListener('click', onTableClick);
     tbody.addEventListener('click', onTableClick);
+    
     document.querySelectorAll('.js-delete-request').forEach(btn => {
-    btn.addEventListener('click', () => deleteRequest(btn.dataset.id));
-});
+        btn.addEventListener('click', () => deleteRequest(btn.dataset.id));
+    });
 }
 
 function onTableClick(e) {
     const btn = e.target.closest('.js-resolve');
     if (!btn) return;
-    const id = btn.dataset.id;
-    const status = btn.dataset.status;
-    resolve(Number(id), status);
+    resolve(Number(btn.dataset.id), btn.dataset.status);
 }
 
 async function resolve(id, status) {
@@ -120,40 +121,37 @@ async function resolve(id, status) {
         });
         if (!res.ok) {
             const err = await res.json();
-            alert(err.error || 'Ошибка');
+            showToast(err.error || 'Ошибка', 'error');
         } else {
             loadRequests(getCurrentFilters());
             showToast(`Заявка ${status === 'approved' ? 'подтверждена' : 'отклонена'}`, 'success');
         }
     } catch (e) {
-        alert('Ошибка сети');
+        showToast('Ошибка сети', 'error');
     }
 }
 
 function getCurrentFilters() {
     const filters = {
-        status: $('#filterStatus').value,
-        from: $('#filterFrom').value,
-        to: $('#filterTo').value,
-        equipment: $('#filterEquip').value
+        status: document.getElementById('filterStatus').value,
+        from: document.getElementById('filterFrom').value,
+        to: document.getElementById('filterTo').value,
+        equipment: document.getElementById('filterEquip').value
     };
 
-    // Для не-админов всегда отправляем свой department_id
     if (currentUser && currentUser.role !== 'admin') {
         filters.department_id = currentUser.department_id;
     } else {
-        // Админ может выбирать через выпадающий список
-        const deptSelect = $('#filterDepartment');
+        const deptSelect = document.getElementById('filterDepartment');
         filters.department_id = deptSelect ? deptSelect.value : '';
     }
 
     return filters;
 }
 
-// 📥 Экспорт Excel — динамическая загрузка библиотеки
 async function exportExcel() {
     try {
-        await loadScript('/js/library/xlsx.full.min.js');   // загружаем библиотеку
+        await loadScript('/js/library/xlsx.full.min.js');
         const filters = getCurrentFilters();
         const allData = await fetchAllForExport(filters);
         const exportData = allData.map(r => ({
@@ -173,13 +171,12 @@ async function exportExcel() {
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Списания');
         XLSX.writeFile(wb, `spisaniya_${new Date().toISOString().slice(0, 10)}.xlsx`);
-        showToast('Excel-отчёт сохранён');
+        showToast('Excel-отчёт сохранён', 'success');
     } catch (e) {
-        alert('Ошибка экспорта: ' + e.message);
+        showToast('Ошибка экспорта: ' + e.message, 'error');
     }
 }
 
-// 📄 Экспорт CSV
 async function exportCSV() {
     try {
         const filters = getCurrentFilters();
@@ -193,17 +190,26 @@ async function exportCSV() {
             r.resolved_at ? new Date(r.resolved_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }) : '',
             r.comment || ''
         ]);
+        
+        // ИСПРАВЛЕНИЕ: Правильное экранирование CSV (кавычки и переносы строк)
         const csv = [headers, ...rows]
-            .map(row => row.map(c => String(c).includes(';') ? `"${c}"` : c).join(';'))
+            .map(row => row.map(c => {
+                let str = String(c);
+                if (str.includes(';') || str.includes('"') || str.includes('\n')) {
+                    str = '"' + str.replace(/"/g, '""') + '"';
+                }
+                return str;
+            }).join(';'))
             .join('\n');
+            
         const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `spisaniya_${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
-        showToast('CSV-отчёт сохранён');
+        showToast('CSV-отчёт сохранён', 'success');
     } catch (e) {
-        alert('Ошибка экспорта: ' + e.message);
+        showToast('Ошибка экспорта: ' + e.message, 'error');
     }
 }
 
@@ -218,7 +224,7 @@ async function fetchAllForExport(filters) {
 }
 
 async function loadReport() {
-    const year = $('#reportYear').value;
+    const year = document.getElementById('reportYear').value;
     try {
         const res = await fetch(`${API}/report?year=${year}`, { headers: authHeaders() });
         if (!res.ok) throw new Error('Ошибка загрузки отчёта');
@@ -239,7 +245,7 @@ async function loadReport() {
         html += '<h4>По оборудованию</h4><ul>';
         if (data.byEquipment && data.byEquipment.length) {
             data.byEquipment.forEach(e => {
-                html += `<li>${e.equipment || 'Без указания'}: ${e.total_quantity} ед. (${e.count_requests} заявок)</li>`;
+                html += `<li>${escapeHtml(e.equipment || 'Без указания')}: ${e.total_quantity} ед. (${e.count_requests} заявок)</li>`;
             });
         } else {
             html += '<li>Нет данных</li>';
@@ -259,16 +265,16 @@ async function loadReport() {
                 html += `<tr>
                     <td>${r.id}</td>
                     <td>${reqDate}</td>
-                    <td>${r.item_code}</td>
-                    <td>${r.item_name}</td>
-                    <td>${r.model || '—'}</td>
+                    <td>${escapeHtml(r.item_code)}</td>
+                    <td>${escapeHtml(r.item_name)}</td>
+                    <td>${escapeHtml(r.model || '—')}</td>
                     <td>${r.quantity}</td>
-                    <td>${r.unit}</td>
-                    <td>${r.equipment_name || '—'}</td>
-                    <td>${r.requester_display_name || r.requested_by}</td>
+                    <td>${escapeHtml(r.unit)}</td>
+                    <td>${escapeHtml(r.equipment_name || '—')}</td>
+                    <td>${escapeHtml(r.requester_display_name || r.requested_by)}</td>
                     <td style="color:${r.status==='approved'?'green':r.status==='rejected'?'red':'orange'}">${r.status}</td>
                     <td>${resDate}</td>
-                    <td>${r.comment || '—'}</td>
+                    <td>${escapeHtml(r.comment || '—')}</td>
                 </tr>`;
             });
             html += '</tbody></table></div>';
@@ -276,50 +282,19 @@ async function loadReport() {
             html += '</tbody></table></div><p>Нет записей за этот год.</p>';
         }
 
-        $('#reportArea').innerHTML = html;
+        document.getElementById('reportArea').innerHTML = html;
     } catch (e) {
-        alert('Ошибка загрузки отчёта');
+        showToast('Ошибка загрузки отчёта', 'error');
     }
-}
-
-function showToast(message, type = 'success') {
-    const container = document.getElementById('toastContainer');
-    if (!container) return;
-    const toast = document.createElement('div');
-    toast.className = `toast ${type}`;
-    toast.textContent = message;
-    container.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
 }
 
 function bindUIEvents() {
-    const applyFilterBtn = $('#applyFilter');
-    if (applyFilterBtn) applyFilterBtn.addEventListener('click', () => loadRequests(getCurrentFilters()));
-
-    const filterStatusEl = $('#filterStatus');
-    if (filterStatusEl) filterStatusEl.addEventListener('change', () => loadRequests(getCurrentFilters()));
-
-    const exportExcelBtn = $('#exportExcel');
-    if (exportExcelBtn) exportExcelBtn.addEventListener('click', exportExcel);
-
-    const exportCSVBtn = $('#exportCSV');
-    if (exportCSVBtn) exportCSVBtn.addEventListener('click', exportCSV);
-
-    const loadReportBtn = $('#loadReport');
-    if (loadReportBtn) loadReportBtn.addEventListener('click', loadReport);
-
-    const btnLogout = $('#btnLogout');
-    if (btnLogout) btnLogout.addEventListener('click', () => {
-        localStorage.removeItem('token');
-        window.location.href = '/welcome.html';
-    });
-
-    const deptFilter = $('#filterDepartment');
-    if (deptFilter) {
-        deptFilter.addEventListener('change', () => {
-            loadRequests(getCurrentFilters());
-        });
-    }
+    document.getElementById('applyFilter')?.addEventListener('click', () => loadRequests(getCurrentFilters()));
+    document.getElementById('filterStatus')?.addEventListener('change', () => loadRequests(getCurrentFilters()));
+    document.getElementById('filterDepartment')?.addEventListener('change', () => loadRequests(getCurrentFilters()));
+    document.getElementById('exportExcel')?.addEventListener('click', exportExcel);
+    document.getElementById('exportCSV')?.addEventListener('click', exportCSV);
+    document.getElementById('loadReport')?.addEventListener('click', loadReport);
 }
 
 async function deleteRequest(id) {
@@ -331,13 +306,13 @@ async function deleteRequest(id) {
     });
     if (!res.ok) {
       const err = await res.json();
-      alert(err.error || 'Ошибка удаления');
+      showToast(err.error || 'Ошибка удаления', 'error');
     } else {
       loadRequests(getCurrentFilters());
       showToast('Заявка удалена', 'success');
     }
   } catch (e) {
-    alert('Ошибка сети');
+    showToast('Ошибка сети', 'error');
   }
 }
 
