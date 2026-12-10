@@ -179,11 +179,11 @@ function updateMenuVisibility(isLoggedIn, role) {
         { id: 'menuPurchaseRequest', visible: isLoggedIn },
         { id: 'menuPurchasesAdmin', visible: isLoggedIn && (role === 'admin' || role === 'moderator' || role === 'storekeeper') },
         { id: 'menuIncidents', visible: isLoggedIn },
-        { id: 'menuReportsWriteoffs', visible: isLoggedIn && (role === 'admin' || role === 'moderator' || role === 'storekeeper') },
+        { id: 'menuReportsWriteoffs', visible: isLoggedIn},
         { id: 'menuBackup', visible: isLoggedIn && role === 'admin' },
         { id: 'menuUsers', visible: isLoggedIn && role === 'admin' },
         { id: 'menuMailing', visible: isLoggedIn && role === 'admin' },
-        { id: 'menuLabels', visible: isLoggedIn && (role === 'admin' || role === 'moderator' || role === 'storekeeper') },
+        { id: 'menuLabels', visible: isLoggedIn},
         { id: 'menuDirectories', visible: isLoggedIn && (role === 'admin' || role === 'moderator') }
     ];
 
