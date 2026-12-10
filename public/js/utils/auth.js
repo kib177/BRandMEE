@@ -176,8 +176,6 @@ function updateAuthUI() {
 function updateMenuVisibility(isLoggedIn, role) {
     const items = [
         { id: 'menuServiceRequests', visible: isLoggedIn },
-        { id: 'menuPurchaseRequest', visible: isLoggedIn },
-        { id: 'menuPurchasesAdmin', visible: isLoggedIn && (role === 'admin' || role === 'moderator' || role === 'storekeeper') },
         { id: 'menuIncidents', visible: isLoggedIn },
         { id: 'menuReportsWriteoffs', visible: isLoggedIn},
         { id: 'menuBackup', visible: isLoggedIn && role === 'admin' },
