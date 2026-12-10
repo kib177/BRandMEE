@@ -1,5 +1,6 @@
-// admin-users.js – управление пользователями и отделами (без inline-скриптов)
+// admin-users.js – управление пользователями и отделами
 document.addEventListener('DOMContentLoaded', () => {
+  const token = localStorage.getItem('token');
   if (!token) {
     window.location.href = '/welcome.html';
     return;
@@ -17,14 +18,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
     if (res.status === 401) {
-      alert('Сессия истекла');
       localStorage.removeItem('token');
       window.location.href = '/welcome.html';
       throw new Error('Unauthorized');
     }
     if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || 'Ошибка');
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Ошибка сервера');
     }
     return res.json();
   }
@@ -37,11 +37,11 @@ document.addEventListener('DOMContentLoaded', () => {
       tbody.innerHTML = users.map(u => `
         <tr>
           <td>${u.id}</td>
-          <td>${u.username}</td>
-          <td>${u.display_name || '—'}</td>
-          <td>${u.email || '—'}</td>
-          <td>${u.role}</td>
-          <td>${u.department_name || '—'}</td>
+          <td>${escapeHtml(u.username)}</td>
+          <td>${escapeHtml(u.display_name || '—')}</td>
+          <td>${escapeHtml(u.email || '—')}</td>
+          <td>${escapeHtml(u.role)}</td>
+          <td>${escapeHtml(u.department_name || '—')}</td>
           <td>
             <button class="btn-icon btn-edit-user" data-id="${u.id}" title="Редактировать">✏️</button>
             <button class="btn-icon btn-delete-user" data-id="${u.id}" title="Удалить">🗑️</button>
@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => editUser(btn.dataset.id));
       });
     } catch (e) {
-      alert('Ошибка загрузки пользователей: ' + e.message);
+      showToast('Ошибка загрузки пользователей: ' + e.message, 'error');
     }
   }
 
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const depts = await apiFetch(`${API_BASE}/departments`);
       const select = document.getElementById('department');
       select.innerHTML = '<option value="">— Без отдела —</option>' +
-        depts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+        depts.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
     } catch (e) {
       console.error(e);
     }
@@ -76,18 +76,20 @@ document.addEventListener('DOMContentLoaded', () => {
       const users = await apiFetch(API_BASE);
       const user = users.find(u => u.id == id);
       if (!user) return;
+      
       document.getElementById('userId').value = user.id;
       document.getElementById('username').value = user.username;
       document.getElementById('displayName').value = user.display_name || '';
       document.getElementById('email').value = user.email || '';
       document.getElementById('password').value = '';
       document.getElementById('role').value = user.role;
+      
       await loadDepartmentsForForm();
       document.getElementById('department').value = user.department_id || '';
       document.getElementById('userModalTitle').textContent = 'Редактировать пользователя';
       document.getElementById('userModalOverlay').classList.remove('hidden');
     } catch (e) {
-      alert(e.message);
+      showToast(e.message, 'error');
     }
   }
 
@@ -95,9 +97,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!confirm('Удалить пользователя?')) return;
     try {
       await apiFetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+      showToast('Пользователь удален', 'success');
       loadUsers();
     } catch (e) {
-      alert(e.message);
+      showToast(e.message, 'error');
     }
   }
 
@@ -117,13 +120,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (userId) {
         if (!payload.password) delete payload.password;
         await apiFetch(`${API_BASE}/${userId}`, { method: 'PUT', body: JSON.stringify(payload) });
+        showToast('Пользователь обновлен', 'success');
       } else {
         await apiFetch(API_BASE, { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Пользователь создан', 'success');
       }
       document.getElementById('userModalOverlay').classList.add('hidden');
       loadUsers();
     } catch (e) {
-      alert(e.message);
+      showToast(e.message, 'error');
     }
   });
 
@@ -149,9 +154,9 @@ document.addEventListener('DOMContentLoaded', () => {
       tbody.innerHTML = depts.map(d => `
         <tr>
           <td>${d.id}</td>
-          <td>${d.name}</td>
+          <td>${escapeHtml(d.name)}</td>
           <td>
-            <button class="btn-icon btn-rename-dept" data-id="${d.id}" data-name="${d.name}" title="Переименовать">✏️</button>
+            <button class="btn-icon btn-rename-dept" data-id="${d.id}" data-name="${escapeHtml(d.name)}" title="Переименовать">✏️</button>
             <button class="btn-icon btn-delete-dept" data-id="${d.id}" title="Удалить">🗑️</button>
           </td>
         </tr>
@@ -164,20 +169,21 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => deleteDept(btn.dataset.id));
       });
     } catch (e) {
-      alert('Ошибка загрузки отделов: ' + e.message);
+      showToast('Ошибка загрузки отделов: ' + e.message, 'error');
     }
   }
 
   async function addDept() {
     const name = document.getElementById('newDeptName').value.trim();
-    if (!name) return alert('Введите название');
+    if (!name) return showToast('Введите название отдела', 'error');
     try {
       await apiFetch(`${API_BASE}/departments`, { method: 'POST', body: JSON.stringify({ name }) });
       document.getElementById('newDeptName').value = '';
+      showToast('Отдел добавлен', 'success');
       loadDepartments();
       loadDepartmentsForForm();
     } catch (e) {
-      alert(e.message);
+      showToast(e.message, 'error');
     }
   }
 
@@ -186,10 +192,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!name || !name.trim()) return;
     try {
       await apiFetch(`${API_BASE}/departments/${id}`, { method: 'PUT', body: JSON.stringify({ name }) });
+      showToast('Отдел переименован', 'success');
       loadDepartments();
       loadDepartmentsForForm();
     } catch (e) {
-      alert(e.message);
+      showToast(e.message, 'error');
     }
   }
 
@@ -197,10 +204,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!confirm('Удалить отдел? Это возможно только если нет связанных пользователей и инвентаря.')) return;
     try {
       await apiFetch(`${API_BASE}/departments/${id}`, { method: 'DELETE' });
+      showToast('Отдел удален', 'success');
       loadDepartments();
       loadDepartmentsForForm();
     } catch (e) {
-      alert(e.message);
+      showToast(e.message, 'error');
     }
   }
 
