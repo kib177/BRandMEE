@@ -151,18 +151,19 @@ function renderTable(data) {
         const typeName = item.type_name || getTypeName(item.type_id);
         const equipName = item.equipment_name || getEquipmentName(item.equipment_id);
 
-        tr.innerHTML = `
-    <td><input type="checkbox" class="row-selector" data-code="${escapeHtml(item.code)}"></td>
-    <td class="code-cell code-link" data-code="${escapeHtml(item.code)}" style="cursor:pointer; text-decoration: underline;">${escapeHtml(item.code)}</td>
-    <td>${escapeHtml(item.name)}</td>
-    <td>${escapeHtml(item.model)}</td>
-    <td><span class="type-badge">${escapeHtml(typeName)}</span></td>
-    <td><span class="qty-badge ${qc}">${formatQty(q)}</span></td>
-    <td><strong>${escapeHtml(item.unit)}</strong></td>
-    <td>${escapeHtml(item.date)}</td>
-`;
-        tbody.appendChild(tr);
-    });
+               tr.innerHTML = `
+            <td><input type="checkbox" class="row-selector" data-code="${escapeHtml(item.code)}"></td>
+            <td class="code-cell code-link" data-code="${escapeHtml(item.code)}" style="cursor:pointer; text-decoration: underline;">${escapeHtml(item.code)}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td>${escapeHtml(item.model)}</td>
+            <td><span class="type-badge">${escapeHtml(typeName)}</span></td>
+            <td>
+                <!-- ОБЪЕДИНЕННАЯ ЯЧЕЙКА: Количество + Ед.изм -->
+                <span class="qty-badge ${qc}">${formatQty(q)}</span>
+                <span style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 4px;">${escapeHtml(item.unit)}</span>
+            </td>
+            <td>${escapeHtml(item.date)}</td>
+        `;
 
    // Разрешаем множественный выбор
     document.querySelectorAll('.row-selector').forEach(cb => {
