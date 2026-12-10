@@ -28,10 +28,26 @@ const srStorage = multer.diskStorage({
 });
 const srUpload = multer({ storage: srStorage, limits: { fileSize: 20 * 1024 * 1024 } });
 
+// Вспомогательная функция: проверка, может ли юзер менять ДЗ
+async function checkAccess(req, res, id) {
+    const srRes = await pool.query('SELECT department_id, status FROM service_requests WHERE id = $1', [id]);
+    if (!srRes.rows.length) {
+        res.status(404).json({ error: 'ДЗ не найдена' });
+        return false;
+    }
+    const sr = srRes.rows[0];
+    // Если не админ/модератор и отдел не совпадает — запрещаем
+    if (req.user.role !== 'admin' && req.user.role !== 'moderator' && sr.department_id !== req.user.department_id) {
+        res.status(403).json({ error: 'У вас нет прав на эту докладную записку' });
+        return false;
+    }
+    return true;
+}
+
 // ============================================================
 // GET /api/service-requests — список
 // ============================================================
-router.get('/', authMiddleware, async (req, res) => {
+router.get('/', async (req, res) => {
     try {
         const { status, search, from, to } = req.query;
         let q = `
@@ -46,7 +62,6 @@ router.get('/', authMiddleware, async (req, res) => {
         `;
         const params = [];
 
-        // --- НОВОЕ: Ограничение по отделу ---
         // Если пользователь не админ и не модератор, показываем только его отдел
         if (req.user.role !== 'admin' && req.user.role !== 'moderator') {
             params.push(req.user.department_id);
@@ -69,11 +84,14 @@ router.get('/', authMiddleware, async (req, res) => {
         res.status(500).json({ error: 'Ошибка загрузки' });
     }
 });
+
 // ============================================================
 // GET /api/service-requests/:id — одна ДЗ с запчастями и файлами
 // ============================================================
 router.get('/:id', async (req, res) => {
     try {
+        if (!await checkAccess(req, res, req.params.id)) return;
+
         const r = await pool.query(`
             SELECT sr.*, e.name AS equipment_name, d.name AS department_name,
                    u.username AS author_username, u.display_name AS author_name
@@ -83,7 +101,6 @@ router.get('/:id', async (req, res) => {
             LEFT JOIN users u ON sr.author_id = u.id
             WHERE sr.id = $1
         `, [req.params.id]);
-        if (!r.rows.length) return res.status(404).json({ error: 'ДЗ не найдена' });
 
         const parts = await pool.query(`
             SELECT p.*, i.name AS item_name, i.model
@@ -110,7 +127,7 @@ router.get('/:id', async (req, res) => {
 // ============================================================
 // POST /api/service-requests — создание
 // ============================================================
-router.post('/', requireRole(...MANAGER_ROLES), async (req, res) => {
+router.post('/', async (req, res) => {
     const { title, number, work_type, description, location, equipment_id,
             needed_by, responsible } = req.body;
 
@@ -120,6 +137,7 @@ router.post('/', requireRole(...MANAGER_ROLES), async (req, res) => {
         return res.status(400).json({ error: 'Выберите вид работ' });
 
     try {
+        // Берем отдел из токена пользователя, чтобы нельзя было создать ДЗ в чужой отдел
         const deptId = req.user.department_id || 1;
         const r = await pool.query(`
             INSERT INTO service_requests
@@ -143,10 +161,11 @@ router.post('/', requireRole(...MANAGER_ROLES), async (req, res) => {
 // ============================================================
 // PUT /api/service-requests/:id — редактирование
 // ============================================================
-router.put('/:id', requireRole(...MANAGER_ROLES), async (req, res) => {
+router.put('/:id', async (req, res) => {
     try {
+        if (!await checkAccess(req, res, req.params.id)) return;
+
         const cur = await pool.query('SELECT status FROM service_requests WHERE id = $1', [req.params.id]);
-        if (!cur.rows.length) return res.status(404).json({ error: 'ДЗ не найдена' });
         if (cur.rows[0].status === 'done')
             return res.status(400).json({ error: 'ДЗ закрыта, редактирование запрещено' });
 
@@ -178,8 +197,7 @@ router.put('/:id', requireRole(...MANAGER_ROLES), async (req, res) => {
 
 // ============================================================
 // PATCH /api/service-requests/:id/status — смена статуса
-// При переводе в done → создаются ЗАЯВКИ на списание со статусом pending,
-// остатки на складе НЕ меняются (списание подтверждается вручную).
+// ВАЖНО: Оставляем requireRole, чтобы закрывать ДЗ могли только избранные!
 // ============================================================
 router.patch('/:id/status', requireRole(...MANAGER_ROLES), async (req, res) => {
     const { status } = req.body;
@@ -203,7 +221,6 @@ router.patch('/:id/status', requireRole(...MANAGER_ROLES), async (req, res) => {
 
         const closingNow = CLOSING.includes(status);
 
-        // --- Проверка наличия позиций на складе перед закрытием ---
         if (closingNow) {
             const check = await client.query(`
                 SELECT p.inventory_code, p.quantity, i.name AS item_name, i.quantity AS stock
@@ -230,7 +247,6 @@ router.patch('/:id/status', requireRole(...MANAGER_ROLES), async (req, res) => {
             }
         }
 
-        // --- Обновляем статус ---
         await client.query(`
             UPDATE service_requests
             SET status = $1, updated_at = CURRENT_TIMESTAMP,
@@ -238,7 +254,6 @@ router.patch('/:id/status', requireRole(...MANAGER_ROLES), async (req, res) => {
             WHERE id = $3
         `, [status, closingNow, req.params.id]);
 
-        // --- Создаём ЗАЯВКИ на списание (pending), остатки не трогаем ---
         let writeoffsCreated = 0;
         if (closingNow) {
             const parts = await client.query(`
@@ -256,10 +271,7 @@ router.patch('/:id/status', requireRole(...MANAGER_ROLES), async (req, res) => {
             const comment = `ДЗ №${sr.number || sr.id} от ${new Date(sr.created_at).toLocaleDateString('ru')}: ${sr.title}`;
 
             for (const p of parts.rows) {
-                if (!p.item_name) {
-                    console.warn(`[SR close] пропуск ${p.inventory_code} — нет на складе (dept ${p.department_id})`);
-                    continue;
-                }
+                if (!p.item_name) continue;
 
                 await client.query(`
                     INSERT INTO write_offs
@@ -295,10 +307,11 @@ router.patch('/:id/status', requireRole(...MANAGER_ROLES), async (req, res) => {
 // ============================================================
 // DELETE /api/service-requests/:id
 // ============================================================
-router.delete('/:id', requireRole('admin', 'moderator'), async (req, res) => {
+router.delete('/:id', async (req, res) => {
     try {
+        if (!await checkAccess(req, res, req.params.id)) return;
+
         const cur = await pool.query('SELECT status FROM service_requests WHERE id = $1', [req.params.id]);
-        if (!cur.rows.length) return res.status(404).json({ error: 'ДЗ не найдена' });
         if (cur.rows[0].status === 'done')
             return res.status(400).json({ error: 'Закрытую ДЗ удалять нельзя' });
 
@@ -313,16 +326,17 @@ router.delete('/:id', requireRole('admin', 'moderator'), async (req, res) => {
 // ============================================================
 // POST /api/service-requests/:id/parts
 // ============================================================
-router.post('/:id/parts', requireRole(...MANAGER_ROLES), async (req, res) => {
-    const { inventory_code, department_id, quantity, unit, note } = req.body;
-    if (!inventory_code || !department_id) return res.status(400).json({ error: 'Не указана запчасть' });
-
-    const qty = Number(quantity) || 1;
-    if (qty <= 0) return res.status(400).json({ error: 'Некорректное количество' });
-
+router.post('/:id/parts', async (req, res) => {
     try {
+        if (!await checkAccess(req, res, req.params.id)) return;
+
+        const { inventory_code, department_id, quantity, unit, note } = req.body;
+        if (!inventory_code || !department_id) return res.status(400).json({ error: 'Не указана запчасть' });
+
+        const qty = Number(quantity) || 1;
+        if (qty <= 0) return res.status(400).json({ error: 'Некорректное количество' });
+
         const sr = await pool.query('SELECT status FROM service_requests WHERE id = $1', [req.params.id]);
-        if (!sr.rows.length) return res.status(404).json({ error: 'ДЗ не найдена' });
         if (sr.rows[0].status === 'done')
             return res.status(400).json({ error: 'ДЗ уже закрыта' });
 
@@ -361,10 +375,11 @@ router.post('/:id/parts', requireRole(...MANAGER_ROLES), async (req, res) => {
 // ============================================================
 // DELETE /api/service-requests/:id/parts/:partId
 // ============================================================
-router.delete('/:id/parts/:partId', requireRole(...MANAGER_ROLES), async (req, res) => {
+router.delete('/:id/parts/:partId', async (req, res) => {
     try {
+        if (!await checkAccess(req, res, req.params.id)) return;
+
         const sr = await pool.query('SELECT status FROM service_requests WHERE id = $1', [req.params.id]);
-        if (!sr.rows.length) return res.status(404).json({ error: 'ДЗ не найдена' });
         if (sr.rows[0].status === 'done')
             return res.status(400).json({ error: 'ДЗ закрыта, запчасти удалять нельзя' });
 
@@ -384,6 +399,8 @@ router.delete('/:id/parts/:partId', requireRole(...MANAGER_ROLES), async (req, r
 // ============================================================
 router.get('/:id/files', async (req, res) => {
     try {
+        if (!await checkAccess(req, res, req.params.id)) return;
+
         const r = await pool.query(`
             SELECT id, filename, original_name, mime_type, size, created_at
             FROM service_request_files
@@ -400,10 +417,11 @@ router.get('/:id/files', async (req, res) => {
 // ============================================================
 // POST /api/service-requests/:id/files
 // ============================================================
-router.post('/:id/files', requireRole(...MANAGER_ROLES), srUpload.array('files', 10), async (req, res) => {
+router.post('/:id/files', srUpload.array('files', 10), async (req, res) => {
     try {
+        if (!await checkAccess(req, res, req.params.id)) return;
+
         const sr = await pool.query('SELECT status FROM service_requests WHERE id = $1', [req.params.id]);
-        if (!sr.rows.length) return res.status(404).json({ error: 'ДЗ не найдена' });
         if (sr.rows[0].status === 'done') return res.status(400).json({ error: 'ДЗ закрыта' });
         if (!req.files || !req.files.length) return res.status(400).json({ error: 'Файлы не выбраны' });
 
@@ -426,10 +444,11 @@ router.post('/:id/files', requireRole(...MANAGER_ROLES), srUpload.array('files',
 // ============================================================
 // DELETE /api/service-requests/:id/files/:fileId
 // ============================================================
-router.delete('/:id/files/:fileId', requireRole(...MANAGER_ROLES), async (req, res) => {
+router.delete('/:id/files/:fileId', async (req, res) => {
     try {
+        if (!await checkAccess(req, res, req.params.id)) return;
+
         const sr = await pool.query('SELECT status FROM service_requests WHERE id = $1', [req.params.id]);
-        if (!sr.rows.length) return res.status(404).json({ error: 'ДЗ не найдена' });
         if (sr.rows[0].status === 'done')
             return res.status(400).json({ error: 'ДЗ закрыта, файлы удалять нельзя' });
 
