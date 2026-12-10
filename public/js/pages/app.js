@@ -93,6 +93,38 @@ function requireAuth(action, data) {
 
 // ========== СОБЫТИЯ ==========
 function bindEvents() {
+    // === МОБИЛЬНАЯ ПАНЕЛЬ ФИЛЬТРОВ ===
+    const sidebar = document.getElementById('filterSidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+    const sidebarClose = document.getElementById('sidebarClose');
+
+    if (btnToggleSidebar && sidebar && overlay) {
+        btnToggleSidebar.onclick = () => {
+            sidebar.classList.add('open');
+            overlay.classList.add('show');
+        };
+
+        const closeSidebar = () => {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('show');
+        };
+
+        overlay.onclick = closeSidebar;
+        if (sidebarClose) sidebarClose.onclick = closeSidebar;
+
+        // Закрываем сайдбар при выборе фильтра на телефоне
+        document.getElementById('filterType')?.addEventListener('change', () => {
+            if (window.innerWidth <= 1024) closeSidebar();
+        });
+        document.getElementById('filterEquipment')?.addEventListener('change', () => {
+            if (window.innerWidth <= 1024) closeSidebar();
+        });
+        document.getElementById('filterDepartment')?.addEventListener('change', () => {
+            if (window.innerWidth <= 1024) closeSidebar();
+        });
+    }
+
     // История поиска
     if (typeof initSearchHistory === 'function') initSearchHistory('searchInput');
 
@@ -124,6 +156,11 @@ function bindEvents() {
         if (filterDept) filterDept.value = '';
         currentPage = 1;
         loadData();
+        // Закрываем сайдбар на мобилке
+        if (window.innerWidth <= 1024 && sidebar && overlay) {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('show');
+        }
     };
 
     // Пагинация
@@ -133,7 +170,7 @@ function bindEvents() {
     const btnNext = document.getElementById('btnNextPage');
     if (btnNext) btnNext.onclick = () => { if (currentPage < totalPages) { currentPage++; loadData(); } };
 
-    // Сортировка по клику на заголовок
+    // Сортировка
     document.querySelectorAll('thead th[data-sort]').forEach(th => th.onclick = () => {
         const key = th.dataset.sort;
         if (sortConfig.key === key) sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
@@ -176,9 +213,8 @@ function bindEvents() {
         exportCSV(inventory);
     };
 
-    // CRUD
-    const btnAdd = document.getElementById('btnAdd');
-    if (btnAdd) btnAdd.onclick = () => requireAuth('add');
+    // CRUD кнопки
+    document.getElementById('btnAdd')?.addEventListener('click', () => requireAuth('add'));
 
     const btnItemStats = document.getElementById('btnItemStats');
     if (btnItemStats) btnItemStats.onclick = () => {
@@ -258,11 +294,11 @@ function bindEvents() {
     };
 
     // Модалки
-    const btnSubmit = document.getElementById('btnSubmit');
-    if (btnSubmit) {
+    document.getElementById('btnSubmit')?.addEventListener('click', (e) => {
+        e.preventDefault();
         const form = document.getElementById('itemForm');
         if (form) form.onsubmit = submitForm;
-    }
+    });
 
     const btnCancel = document.getElementById('btnCancel');
     if (btnCancel) btnCancel.onclick = () => document.getElementById('modalOverlay').classList.add('hidden');
