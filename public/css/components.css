@@ -1,19 +1,22 @@
-/* ============ БОКОВАЯ ПАНЕЛЬ ФИЛЬТРОВ ============ */
+/* ==========================================
+   НОВЫЙ МАКЕТ С БОКОВОЙ ПАНЕЛЬЮ (ИСПРАВЛЕННЫЙ)
+   ========================================== */
 .layout-split {
     display: flex;
     gap: 1.5rem;
     align-items: flex-start;
-    margin-top: 1rem;
+    width: 100%;
 }
 
+/* --- САЙДБАР --- */
 .filter-sidebar {
-    width: 300px;
+    width: 280px; /* Фиксированная ширина, чтобы не сжимался */
     flex-shrink: 0;
     background: var(--card-bg);
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
     border: 1px solid var(--border);
-    padding: 1.2rem;
+    padding: 1.25rem;
     position: sticky;
     top: 80px;
     max-height: calc(100vh - 100px);
@@ -26,50 +29,62 @@
     align-items: center;
     font-weight: 700;
     font-size: 1rem;
-    margin-bottom: 1rem;
-    padding-bottom: 0.8rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--border);
 }
 
 .sidebar-section {
-    margin-bottom: 1rem;
+    margin-bottom: 1.25rem;
 }
 
 .sidebar-section label {
     display: block;
-    font-size: 0.72rem;
-    font-weight: 600;
+    font-size: 0.7rem;
+    font-weight: 700;
     color: var(--text-secondary);
     text-transform: uppercase;
-    letter-spacing: 0.3px;
-    margin-bottom: 0.35rem;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.4rem;
 }
 
-.sidebar-section input,
+/* Поля ввода в сайдбаре */
+.sidebar-section input:not([type="checkbox"]),
 .sidebar-section select {
     width: 100%;
-    padding: 0.55rem 0.7rem;
+    padding: 0.6rem 0.8rem;
     border: 2px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     font-size: 0.85rem;
-    background: var(--card-bg);
+    background: #fafbfc;
     color: var(--text);
+    transition: var(--transition);
+    outline: none;
 }
 
+.sidebar-section input:focus,
+.sidebar-section select:focus {
+    border-color: var(--accent);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(46, 134, 193, 0.08);
+}
+
+/* Поиск в сайдбаре */
 .sidebar-section .search-wrapper {
     position: relative;
-    min-width: auto !important;
-    flex: none !important;
+    width: 100%;
+    min-width: auto !important; /* Убираем старые ограничения */
 }
 
 .sidebar-section .search-wrapper input {
-    padding-left: 2.2rem;
+    padding-left: 2.4rem;
     padding-right: 2.5rem;
+    border-radius: var(--radius-sm) !important;
 }
 
 .sidebar-section .search-wrapper .search-icon {
     position: absolute;
-    left: 0.7rem;
+    left: 0.8rem;
     top: 50%;
     transform: translateY(-50%);
     color: #999;
@@ -77,55 +92,64 @@
     pointer-events: none;
 }
 
+/* --- ОСНОВНАЯ ЧАСТЬ --- */
 .main-content {
     flex: 1;
-    min-width: 0;
+    min-width: 0; /* КРИТИЧЕСКИ ВАЖНО: не дает таблице вылезти за экран */
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
 
+/* Кнопки в один ряд */
 .action-bar {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-bottom: 1rem;
+    align-items: center;
 }
 
-.only-mobile {
-    display: none !important;
-}
-
-.sidebar-overlay {
-    display: none;
-}
-/* ============ ФИКС ТАБЛИЦЫ В НОВОМ МАКЕТЕ ============ */
-.main-content .table-wrapper {
+/* Таблица */
+.table-wrapper {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    overflow: hidden; /* Скрываем вылезающие края */
     width: 100%;
-    overflow: hidden; /* Прячем вылезающие края */
 }
 
-.main-content .table-scroll {
-    width: 100%;
+.table-scroll {
     overflow-x: auto; /* Включаем горизонтальный скролл */
     -webkit-overflow-scrolling: touch;
-}
-
-/* Принудительно задаем минимальную ширину таблицы, чтобы колонки не сжимались */
-#inventoryTable {
-    min-width: 950px !important;
     width: 100%;
 }
 
-/* Запрещаем тексту переноситься и наезжать друг на друга */
-#inventoryTable th,
-#inventoryTable td {
-    white-space: nowrap !important;
-    vertical-align: middle;
+/* ЗАПРЕЩАЕМ ТАБЛИЦЕ СЖИМАТЬСЯ */
+#inventoryTable {
+    min-width: 900px !important; 
+    width: 100%;
+    border-collapse: collapse;
 }
 
-/* ============ МОБИЛЬНАЯ ВЕРСИЯ ============ */
-@media (max-width: 1024px) {
-    .layout-split {
-        display: block;
-    }
+/* Возвращаем нормальные отступы в ячейках */
+#inventoryTable th,
+#inventoryTable td {
+    padding: 0.6rem 0.8rem;
+    white-space: nowrap;
+    vertical-align: middle;
+    border-bottom: 1px solid #eef1f5;
+}
+
+/* Утилиты */
+.only-mobile { display: none !important; }
+.sidebar-overlay { display: none; }
+
+/* ==========================================
+   МОБИЛЬНАЯ ВЕРСИЯ (Drawer)
+   ========================================== */
+@media (max-width: 1100px) {
+    .layout-split { display: block; }
 
     .filter-sidebar {
         position: fixed;
@@ -133,18 +157,17 @@
         left: -100%;
         height: 100vh;
         max-height: 100vh;
-        width: 88%;
-        max-width: 340px;
+        width: 85%;
+        max-width: 320px;
         border-radius: 0;
         z-index: 1000;
         transition: left 0.3s ease;
         padding-top: 1.5rem;
-        box-shadow: 0 0 30px rgba(0,0,0,0.4);
+        box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        background: var(--card-bg);
     }
 
-    .filter-sidebar.open {
-        left: 0;
-    }
+    .filter-sidebar.open { left: 0; }
 
     .sidebar-overlay {
         display: none;
@@ -155,11 +178,13 @@
         backdrop-filter: blur(2px);
     }
 
-    .sidebar-overlay.show {
-        display: block;
-    }
+    .sidebar-overlay.show { display: block; }
 
-    .only-mobile {
-        display: inline-flex !important;
+    .only-mobile { display: inline-flex !important; }
+    
+    /* На мобилках кнопки растягиваем */
+    .action-bar .btn {
+        flex: 1 1 auto;
+        justify-content: center;
     }
 }
