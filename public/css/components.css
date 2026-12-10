@@ -96,6 +96,30 @@
 .sidebar-overlay {
     display: none;
 }
+/* ============ ФИКС ТАБЛИЦЫ В НОВОМ МАКЕТЕ ============ */
+.main-content .table-wrapper {
+    width: 100%;
+    overflow: hidden; /* Прячем вылезающие края */
+}
+
+.main-content .table-scroll {
+    width: 100%;
+    overflow-x: auto; /* Включаем горизонтальный скролл */
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Принудительно задаем минимальную ширину таблицы, чтобы колонки не сжимались */
+#inventoryTable {
+    min-width: 950px !important;
+    width: 100%;
+}
+
+/* Запрещаем тексту переноситься и наезжать друг на друга */
+#inventoryTable th,
+#inventoryTable td {
+    white-space: nowrap !important;
+    vertical-align: middle;
+}
 
 /* ============ МОБИЛЬНАЯ ВЕРСИЯ ============ */
 @media (max-width: 1024px) {
