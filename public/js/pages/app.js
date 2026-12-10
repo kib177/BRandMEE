@@ -119,14 +119,9 @@ function bindEvents() {
         if (currentPage < totalPages) { currentPage++; loadData(); }
     };
 
-    // Экспорт
-    document.getElementById('btnExportExcel').onclick = () => exportExcel(inventory);
-    document.getElementById('btnExportCSV').onclick = () => exportCSV(inventory);
-
     // CRUD кнопки (Добавление, Редактирование, Списание, Статистика)
     document.getElementById('btnAdd').onclick = () => requireAuth('add');
-    document.getElementById('btnImport').onclick = () => requireAuth('import');
-    
+       
     document.getElementById('btnItemStats').onclick = () => {
         const checked = document.querySelector('.row-selector:checked');
         if (checked) showItemStats(checked.dataset.code);
@@ -150,6 +145,38 @@ function bindEvents() {
             return;
         }
         openBulkWriteOffModal(checkedBoxes.map(cb => cb.dataset.code));
+    };
+
+    // === Логика выпадающего меню «Файлы» ===
+    const btnFileActions = document.getElementById('btnFileActions');
+    const fileActionsMenu = document.getElementById('fileActionsMenu');
+    
+    if (btnFileActions) {
+        btnFileActions.onclick = (e) => {
+            e.stopPropagation();
+            fileActionsMenu.classList.toggle('hidden');
+        };
+
+        // Закрываем меню при клике вне его
+        document.addEventListener('click', (e) => {
+            if (fileActionsMenu && !fileActionsMenu.contains(e.target) && e.target !== btnFileActions) {
+                fileActionsMenu.classList.add('hidden');
+            }
+        });
+    }
+
+    // Привязка кнопок внутри меню
+    document.getElementById('btnImport').onclick = () => {
+        fileActionsMenu.classList.add('hidden');
+        requireAuth('import');
+    };
+    document.getElementById('btnExportExcel').onclick = () => {
+        fileActionsMenu.classList.add('hidden');
+        exportExcel(inventory); // или filteredInventory, если так было
+    };
+    document.getElementById('btnExportCSV').onclick = () => {
+        fileActionsMenu.classList.add('hidden');
+        exportCSV(inventory);
     };
 
     // Обработчик импорта файла (оставляем как было)
