@@ -97,9 +97,15 @@
             <option value="">🏭 Всё оборудование</option>
         </select>
         <button class="btn btn-primary auth-required storekeeper-only" id="btnAdd">➕ Добавить</button>
-        <button class="btn btn-outline auth-required moderator-only" id="btnImport">📤 Импорт CSV/Excel</button>
-        <button class="btn btn-outline auth-required storekeeper-only" id="btnExportExcel">📊 Экспорт Excel</button>
-        <button class="btn btn-outline auth-required storekeeper-only" id="btnExportCSV">📄 Экспорт CSV</button>
+       <!-- Выпадающее меню файлов -->
+<div class="dropdown-wrapper">
+    <button class="btn btn-outline" id="btnFileActions">📁 Файлы ▾</button>
+    <div class="dropdown-content hidden" id="fileActionsMenu">
+        <button class="dropdown-item-btn auth-required moderator-only" id="btnImport">📤 Импорт CSV/Excel</button>
+        <button class="dropdown-item-btn auth-required storekeeper-only" id="btnExportExcel">📊 Экспорт Excel</button>
+        <button class="dropdown-item-btn auth-required storekeeper-only" id="btnExportCSV">📄 Экспорт CSV</button>
+    </div>
+</div>
         <button class="btn btn-outline auth-required storekeeper-only" id="btnEdit" disabled>✏️ Редактировать</button>
         <button class="btn btn-outline" id="btnWriteOff" disabled>📤 Списать</button>
         <button class="btn btn-danger auth-required storekeeper-only" id="btnDeleteSelected" disabled>🗑️ Удалить</button>
@@ -122,7 +128,6 @@
                     <th data-sort="model">Артикул <span class="sort-arrow">⇅</span></th>
                     <th data-sort="type">Тип <span class="sort-arrow">⇅</span></th>
                     <th data-sort="quantity">Кол-во <span class="sort-arrow">⇅</span></th>
-                    <th data-sort="unit">Ед.изм. <span class="sort-arrow">⇅</span></th>
                     <th data-sort="date">Дата <span class="sort-arrow">⇅</span></th>
                 </tr>
                 </thead>
