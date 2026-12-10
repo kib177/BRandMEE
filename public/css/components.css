@@ -587,3 +587,38 @@ input::-webkit-calendar-picker-indicator {
 input[list]::-moz-list-arrow {
     display: none !important;
 }
+
+.dropdown-wrapper {
+    position: relative;
+    display: inline-block;
+}
+.dropdown-content {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    background: var(--card-bg);
+    min-width: 200px;
+    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    z-index: 100;
+    padding: 0.4rem 0;
+    border: 1px solid var(--border);
+}
+.dropdown-content.hidden {
+    display: none;
+}
+.dropdown-item-btn {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 1rem;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text);
+    transition: background 0.15s;
+}
+.dropdown-item-btn:hover {
+    background: var(--accent-light);
+}
