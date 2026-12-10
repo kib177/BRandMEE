@@ -31,7 +31,7 @@ const srUpload = multer({ storage: srStorage, limits: { fileSize: 20 * 1024 * 10
 // ============================================================
 // GET /api/service-requests — список
 // ============================================================
-router.get('/', async (req, res) => {
+router.get('/', authMiddleware, async (req, res) => {
     try {
         const { status, search, from, to } = req.query;
         let q = `
@@ -45,6 +45,14 @@ router.get('/', async (req, res) => {
             WHERE 1=1
         `;
         const params = [];
+
+        // --- НОВОЕ: Ограничение по отделу ---
+        // Если пользователь не админ и не модератор, показываем только его отдел
+        if (req.user.role !== 'admin' && req.user.role !== 'moderator') {
+            params.push(req.user.department_id);
+            q += ` AND sr.department_id = $${params.length}`;
+        }
+
         if (status) { params.push(status); q += ` AND sr.status = $${params.length}`; }
         if (search) {
             params.push(`%${search}%`);
@@ -61,7 +69,6 @@ router.get('/', async (req, res) => {
         res.status(500).json({ error: 'Ошибка загрузки' });
     }
 });
-
 // ============================================================
 // GET /api/service-requests/:id — одна ДЗ с запчастями и файлами
 // ============================================================
