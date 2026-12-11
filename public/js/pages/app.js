@@ -338,6 +338,29 @@ function updateDate() {
     });
 }
 
+    // === УПРАВЛЕНИЕ ПАНЕЛЬЮ СТАТИСТИКИ ===
+    const btnToggleStats = document.getElementById('btnToggleStats');
+    const statsSidebar = document.getElementById('statsSidebar');
+    const btnCloseStatsSidebar = document.getElementById('btnCloseStatsSidebar');
+
+    if (btnToggleStats && statsSidebar) {
+        btnToggleStats.onclick = () => {
+            if (window.innerWidth <= 1024) {
+                // На мобилках выезжает справа
+                statsSidebar.classList.add('active');
+            } else {
+                // На компьютерах просто скрывается/показывается
+                statsSidebar.classList.toggle('hidden-sidebar');
+            }
+        };
+
+        if (btnCloseStatsSidebar) {
+            btnCloseStatsSidebar.onclick = () => {
+                statsSidebar.classList.remove('active');
+            };
+        }
+    }
+
 // ========== СТАРТ ==========
 (async function init() {
     await loadDirectoriesForForm();
