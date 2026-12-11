@@ -195,3 +195,41 @@ input[type="checkbox"].incident-part-checkbox {
 .incident-meta span {
     white-space: nowrap;
 }
+
+/* Кастомный выпадающий список для поиска оборудования */
+.custom-equipment-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    box-shadow: var(--shadow-lg);
+    max-height: 250px;
+    overflow-y: auto;
+    z-index: 1000;
+    margin-top: -2px; /* Чтобы встало вплотную к инпуту */
+}
+
+.custom-equipment-dropdown.hidden {
+    display: none;
+}
+
+.custom-equipment-item {
+    padding: 0.6rem 0.8rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    border-bottom: 1px solid #eee;
+    transition: background 0.15s;
+    color: var(--text);
+}
+
+.custom-equipment-item:last-child {
+    border-bottom: none;
+}
+
+.custom-equipment-item:hover {
+    background: var(--accent-light);
+    color: var(--primary);
+}
