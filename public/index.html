@@ -17,13 +17,95 @@
     
 
 <main class="main-container">
-    <!-- Аккордеон статистики (оставляем наверху) -->
-    <section class="stats-accordion collapsed" id="statsAccordion">
-        <div class="stats-accordion-header" id="statsHeader">
-            <span>📊 Статистика</span>
-            <span class="stats-accordion-arrow">▼</span>
+    <!-- Новый контейнер для двух колонок -->
+    <div class="split-layout">
+
+        <!-- ЛЕВАЯ КОЛОНКА (Основной контент) -->
+        <div class="main-content-area">
+            <section class="toolbar">
+                <!-- Добавим кнопку для скрытия/показа статистики -->
+                <button class="btn btn-outline" id="btnToggleStats" title="Показать/скрыть статистику">📊 Статистика</button>
+                
+                <select id="importDepartment" class="filter-select admin-only" style="display:none;">
+                    <option value="">🏢 Отдел импорта</option>
+                </select>
+                <select class="filter-select admin-only moderator-only" id="filterDepartment" title="Фильтр по отделу">
+                    <option value="">🏢 Все отделы</option>
+                </select>
+                <button class="btn btn-outline" id="btnResetFilters" title="Сбросить поиск и фильтры">
+                    🔄 Сброс
+                </button>
+
+                <div class="search-wrapper">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="Поиск по коду, названию, модели…" autocomplete="off">
+                    <button type="button" class="btn-scan-inside" id="btnScan" style="display:none;" title="Сканировать штрихкод">📷</button>
+                </div>
+
+                <select class="filter-select" id="filterType" title="Фильтр по типу запчасти">
+                    <option value="">🔧 Все типы</option>
+                </select>
+                <select class="filter-select" id="filterEquipment" title="Фильтр по оборудованию">
+                    <option value="">🏭 Всё оборудование</option>
+                </select>
+                
+                <button class="btn btn-primary auth-required storekeeper-only" id="btnAdd">➕ Добавить</button>
+                
+                <div class="dropdown-wrapper auth-required storekeeper-only">
+                    <button class="btn btn-outline" id="btnFileActions">📁 Файлы ▾</button>
+                    <div class="dropdown-content hidden" id="fileActionsMenu">
+                        <button class="dropdown-item-btn auth-required moderator-only" id="btnImport">📤 Импорт CSV/Excel</button>
+                        <button class="dropdown-item-btn auth-required storekeeper-only" id="btnExportExcel">📊 Экспорт Excel</button>
+                        <button class="dropdown-item-btn auth-required storekeeper-only" id="btnExportCSV">📄 Экспорт CSV</button>
+                    </div>
+                </div>
+                
+                <button class="btn btn-outline auth-required storekeeper-only" id="btnEdit" disabled>✏️ Редактировать</button>
+                <button class="btn btn-outline" id="btnWriteOff" disabled>📤 Списать</button>
+                <button class="btn btn-danger auth-required storekeeper-only" id="btnDeleteSelected" disabled>🗑️ Удалить</button>
+                <button class="btn btn-outline" id="btnItemStats" disabled title="Статистика списаний">📊 Статистика</button>
+                <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls" class="import-hidden">
+            </section>
+
+            <section class="table-wrapper">
+                <!-- Твоя таблица без изменений -->
+                <div class="table-scroll">
+                    <table id="inventoryTable">
+                        <thead>
+                        <tr>
+                            <th style="width:40px;"></th>
+                            <th data-sort="code">Код <span class="sort-arrow">⇅</span></th>
+                            <th data-sort="name">Наименование <span class="sort-arrow">⇅</span></th>
+                            <th data-sort="model">Артикул <span class="sort-arrow">⇅</span></th>
+                            <th data-sort="type">Тип <span class="sort-arrow">⇅</span></th>
+                            <th data-sort="quantity">Кол-во <span class="sort-arrow">⇅</span></th>
+                            <th data-sort="date">Дата <span class="sort-arrow">⇅</span></th>
+                        </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state hidden" id="emptyState">
+                    <span class="empty-icon">📭</span>
+                    <p>По вашему запросу ничего не найдено</p>
+                    <small>Попробуйте изменить параметры поиска или фильтры</small>
+                </div>
+            </section>
+
+            <div class="pagination-bar" id="paginationBar">
+                <button class="btn btn-outline btn-sm" id="btnPrevPage" disabled>◀ Назад</button>
+                <span id="pageInfo">Стр. 1</span>
+                <button class="btn btn-outline btn-sm" id="btnNextPage" disabled>Вперед ▶</button>
+            </div>
         </div>
-        <div class="stats-accordion-body" id="statsBody">
+
+        <!-- ПРАВАЯ КОЛОНКА (Статистика) -->
+        <aside class="stats-sidebar" id="statsSidebar">
+            <div class="sidebar-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem; font-weight:bold;">
+                <span>📊 Статистика</span>
+                <button class="btn-icon-info only-mobile" id="btnCloseStatsSidebar" style="position:static;">✕</button>
+            </div>
+            
             <div class="stats-row" id="statsRow">
                 <div class="stat-card">
                     <div class="stat-icon">📋</div>
@@ -68,113 +150,8 @@
                     <div class="stat-sub">метров на складе</div>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <!-- НОВАЯ СТРУКТУРА С САЙДБАРОМ -->
-    <div class="layout-split">
-        <!-- Боковая панель фильтров -->
-        <aside class="filter-sidebar" id="filterSidebar">
-            <div class="sidebar-header">
-                <span>🔍 Фильтры</span>
-                <button class="btn-icon-info only-mobile" id="sidebarClose" style="position: static;">✕</button>
-            </div>
-
-            <div class="sidebar-section">
-                <label>Поиск</label>
-                <div class="search-wrapper">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" id="searchInput" placeholder="Код, название, артикул…" autocomplete="off">
-                    <button type="button" class="btn-scan-inside" id="btnScan" style="display:none;" title="Сканировать">📷</button>
-                </div>
-            </div>
-
-            <div class="sidebar-section admin-only moderator-only">
-                <label>Отдел</label>
-                <select class="filter-select" id="filterDepartment">
-                    <option value="">🏢 Все отделы</option>
-                </select>
-            </div>
-
-            <div class="sidebar-section">
-                <label>Тип запчасти</label>
-                <select class="filter-select" id="filterType">
-                    <option value="">🔧 Все типы</option>
-                </select>
-            </div>
-
-            <div class="sidebar-section">
-                <label>Оборудование</label>
-                <select class="filter-select" id="filterEquipment">
-                    <option value="">🏭 Всё оборудование</option>
-                </select>
-            </div>
-
-            <div class="sidebar-section admin-only" id="importDeptWrapper" style="display:none;">
-                <label>Отдел импорта</label>
-                <select id="importDepartment" class="filter-select">
-                    <option value="">🏢 Мой отдел</option>
-                </select>
-            </div>
-
-            <button class="btn btn-outline" id="btnResetFilters" style="width:100%; margin-top:0.5rem;">🔄 Сбросить</button>
         </aside>
 
-        <!-- Затемнение для мобилок -->
-        <div class="sidebar-overlay" id="sidebarOverlay"></div>
-
-        <!-- Основная часть (кнопки + таблица) -->
-        <div class="main-content">
-            <div class="action-bar">
-                <button class="btn btn-outline only-mobile" id="btnToggleSidebar">☰ Фильтры</button>
-                <button class="btn btn-primary auth-required storekeeper-only" id="btnAdd">➕ Добавить</button>
-                
-                <div class="dropdown-wrapper auth-required storekeeper-only">
-    <button class="btn btn-outline" id="btnFileActions">📁 Файлы ▾</button>
-    <div class="dropdown-content hidden" id="fileActionsMenu">
-                        <button class="dropdown-item-btn auth-required moderator-only" id="btnImport">📤 Импорт CSV/Excel</button>
-                        <button class="dropdown-item-btn auth-required storekeeper-only" id="btnExportExcel">📊 Экспорт Excel</button>
-                        <button class="dropdown-item-btn auth-required storekeeper-only" id="btnExportCSV">📄 Экспорт CSV</button>
-                    </div>
-                </div>
-
-                <button class="btn btn-outline auth-required storekeeper-only" id="btnEdit" disabled>✏️ Редактировать</button>
-                <button class="btn btn-outline" id="btnWriteOff" disabled>📤 Списать</button>
-                <button class="btn btn-danger auth-required storekeeper-only" id="btnDeleteSelected" disabled>🗑️ Удалить</button>
-                <button class="btn btn-outline" id="btnItemStats" disabled title="Статистика списаний">📊 Статистика</button>
-                <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls" class="import-hidden">
-            </div>
-
-            <section class="table-wrapper">
-                <div class="table-scroll">
-                    <table id="inventoryTable">
-                        <thead>
-                        <tr>
-                            <th style="width:40px;"></th>
-                            <th data-sort="code">Код <span class="sort-arrow">⇅</span></th>
-                            <th data-sort="name">Наименование <span class="sort-arrow">⇅</span></th>
-                            <th data-sort="model">Артикул <span class="sort-arrow">⇅</span></th>
-                            <th data-sort="type">Тип <span class="sort-arrow">⇅</span></th>
-                            <th data-sort="quantity">Кол-во <span class="sort-arrow">⇅</span></th>
-                            <th data-sort="date">Дата <span class="sort-arrow">⇅</span></th>
-                        </tr>
-                        </thead>
-                        <tbody id="tableBody"></tbody>
-                    </table>
-                </div>
-                <div class="empty-state hidden" id="emptyState">
-                    <span class="empty-icon">📭</span>
-                    <p>По вашему запросу ничего не найдено</p>
-                    <small>Попробуйте изменить параметры поиска или фильтры</small>
-                </div>
-            </section>
-
-            <div class="pagination-bar" id="paginationBar">
-                <button class="btn btn-outline btn-sm" id="btnPrevPage" disabled>◀ Назад</button>
-                <span id="pageInfo">Стр. 1</span>
-                <button class="btn btn-outline btn-sm" id="btnNextPage" disabled>Вперед ▶</button>
-            </div>
-        </div>
     </div>
 </main>
 
