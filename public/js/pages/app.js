@@ -5,13 +5,18 @@ let totalPages = 1;
 
 // ========== ЗАГРУЗКА ДАННЫХ ==========
 async function loadData() {
+    const searchVal = document.getElementById('searchInput')?.value.trim() || '';
+    const typeVal = document.getElementById('filterType')?.value || '';
+    const equipVal = document.getElementById('filterEquipment')?.value || '';
+    const deptVal = document.getElementById('filterDepartment')?.value || '';
+
     const params = {
         page: currentPage,
         limit: 50,
-        search: document.getElementById('searchInput').value.trim(),
-        type_id: document.getElementById('filterType').value,
-        equipment: document.getElementById('filterEquipment').value,
-        department_id: document.getElementById('filterDepartment')?.value || ''
+        search: searchVal,
+        type_id: typeVal,
+        equipment: equipVal,
+        department_id: deptVal
     };
 
     const tbody = document.getElementById('tableBody');
@@ -22,8 +27,8 @@ async function loadData() {
 
     try {
         const res = await fetchInventory(params);
-        inventory = res.data;
-        totalPages = res.totalPages;
+        inventory = res.data || [];
+        totalPages = res.totalPages || 1;
         
         renderTable(inventory);
         updatePaginationUI();
@@ -32,13 +37,14 @@ async function loadData() {
         if (tbody) {
             tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: red; padding: 2rem;">Ошибка загрузки данных</td></tr>';
         }
-        showToast('Ошибка загрузки данных', 'error');
+        if (typeof showToast === 'function') showToast('Ошибка загрузки данных', 'error');
     }
 }
 
 function updatePaginationUI() {
     const el = document.getElementById('pageInfo');
     if (el) el.textContent = `Стр. ${currentPage} из ${totalPages || 1}`;
+    
     const prevBtn = document.getElementById('btnPrevPage');
     const nextBtn = document.getElementById('btnNextPage');
     if (prevBtn) prevBtn.disabled = currentPage <= 1;
@@ -75,17 +81,19 @@ function executeAction(action, data) {
         case 'add': openAddModal(); break;
         case 'edit': openEditModal(data); break;
         case 'delete': openConfirmDelete(data); break;
-        case 'import': document.getElementById('importFileInput').click(); break;
+        case 'import': document.getElementById('importFileInput')?.click(); break;
     }
 }
 
 function requireAuth(action, data) {
     if (!currentUser) {
-        showLoginModal(() => executeAction(action, data));
+        if (typeof showLoginModal === 'function') {
+            showLoginModal(() => executeAction(action, data));
+        }
         return;
     }
     if (action !== 'writeoff' && !['admin', 'moderator', 'storekeeper'].includes(currentUser.role)) {
-        showToast('Недостаточно прав', 'error');
+        if (typeof showToast === 'function') showToast('Недостаточно прав', 'error');
         return;
     }
     executeAction(action, data);
@@ -93,42 +101,57 @@ function requireAuth(action, data) {
 
 // ========== СОБЫТИЯ ==========
 function bindEvents() {
-    // === МОБИЛЬНАЯ ПАНЕЛЬ ФИЛЬТРОВ ===
-    const sidebar = document.getElementById('filterSidebar');
+    // === ПАНЕЛИ (ФИЛЬТРЫ И СТАТИСТИКА) ===
+    const filterSidebar = document.getElementById('filterSidebar');
+    const statsSidebar = document.getElementById('statsSidebar');
     const overlay = document.getElementById('sidebarOverlay');
+    
     const btnToggleSidebar = document.getElementById('btnToggleSidebar');
     const sidebarClose = document.getElementById('sidebarClose');
+    
+    const btnToggleStats = document.getElementById('btnToggleStats');
+    const btnCloseStatsSidebar = document.getElementById('btnCloseStatsSidebar');
 
-    if (btnToggleSidebar && sidebar && overlay) {
+    // Функция закрытия всех панелей
+    const closeAllSidebars = () => {
+        if (filterSidebar) filterSidebar.classList.remove('open');
+        if (statsSidebar) statsSidebar.classList.remove('active');
+        if (overlay) overlay.classList.remove('show');
+    };
+
+    // Открытие левой панели (Фильтры) на мобилке
+    if (btnToggleSidebar && filterSidebar && overlay) {
         btnToggleSidebar.onclick = () => {
-            sidebar.classList.add('open');
+            closeAllSidebars();
+            filterSidebar.classList.add('open');
             overlay.classList.add('show');
         };
-
-        const closeSidebar = () => {
-            sidebar.classList.remove('open');
-            overlay.classList.remove('show');
-        };
-
-        overlay.onclick = closeSidebar;
-        if (sidebarClose) sidebarClose.onclick = closeSidebar;
-
-        // Закрываем сайдбар при выборе фильтра на телефоне
-        document.getElementById('filterType')?.addEventListener('change', () => {
-            if (window.innerWidth <= 1024) closeSidebar();
-        });
-        document.getElementById('filterEquipment')?.addEventListener('change', () => {
-            if (window.innerWidth <= 1024) closeSidebar();
-        });
-        document.getElementById('filterDepartment')?.addEventListener('change', () => {
-            if (window.innerWidth <= 1024) closeSidebar();
-        });
     }
 
-    // История поиска
+    // Открытие правой панели (Статистика) на мобилке
+    if (btnToggleStats && statsSidebar) {
+        btnToggleStats.onclick = () => {
+            if (window.innerWidth <= 1024) {
+                closeAllSidebars();
+                statsSidebar.classList.add('active');
+                if (overlay) overlay.classList.add('show');
+            } else {
+                // На десктопе просто скрываем/показываем
+                statsSidebar.classList.toggle('hidden-sidebar');
+            }
+        };
+    }
+
+    // Закрытие панелей по крестикам
+    if (sidebarClose) sidebarClose.onclick = closeAllSidebars;
+    if (btnCloseStatsSidebar) btnCloseStatsSidebar.onclick = closeAllSidebars;
+    
+    // Закрытие по клику на затемнение
+    if (overlay) overlay.onclick = closeAllSidebars;
+
+    // === ПОИСК И ФИЛЬТРЫ ===
     if (typeof initSearchHistory === 'function') initSearchHistory('searchInput');
 
-    // Поиск
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
         searchInput.oninput = debounce(() => {
@@ -137,7 +160,6 @@ function bindEvents() {
         }, 400);
     }
 
-    // Фильтры
     const filterType = document.getElementById('filterType');
     if (filterType) filterType.onchange = () => { currentPage = 1; loadData(); };
 
@@ -147,7 +169,7 @@ function bindEvents() {
     const filterDept = document.getElementById('filterDepartment');
     if (filterDept) filterDept.onchange = () => { currentPage = 1; loadData(); };
 
-    // Сброс
+    // Кнопка сброса
     const btnReset = document.getElementById('btnResetFilters');
     if (btnReset) btnReset.onclick = () => {
         if (searchInput) searchInput.value = '';
@@ -156,21 +178,17 @@ function bindEvents() {
         if (filterDept) filterDept.value = '';
         currentPage = 1;
         loadData();
-        // Закрываем сайдбар на мобилке
-        if (window.innerWidth <= 1024 && sidebar && overlay) {
-            sidebar.classList.remove('open');
-            overlay.classList.remove('show');
-        }
+        closeAllSidebars();
     };
 
-    // Пагинация
+    // === ПАГИНАЦИЯ ===
     const btnPrev = document.getElementById('btnPrevPage');
     if (btnPrev) btnPrev.onclick = () => { if (currentPage > 1) { currentPage--; loadData(); } };
 
     const btnNext = document.getElementById('btnNextPage');
     if (btnNext) btnNext.onclick = () => { if (currentPage < totalPages) { currentPage++; loadData(); } };
 
-    // Сортировка
+    // === СОРТИРОВКА ===
     document.querySelectorAll('thead th[data-sort]').forEach(th => th.onclick = () => {
         const key = th.dataset.sort;
         if (sortConfig.key === key) sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
@@ -178,7 +196,7 @@ function bindEvents() {
         renderTable(inventory);
     });
 
-    // === ВЫПАДАЮЩЕЕ МЕНЮ «ФАЙЛЫ» ===
+    // === МЕНЮ «ФАЙЛЫ» ===
     const btnFileActions = document.getElementById('btnFileActions');
     const fileActionsMenu = document.getElementById('fileActionsMenu');
     
@@ -193,29 +211,6 @@ function bindEvents() {
                 fileActionsMenu.classList.add('hidden');
             }
         });
-    }
-
-    // === УПРАВЛЕНИЕ ПАНЕЛЬЮ СТАТИСТИКИ ===
-    const btnToggleStats = document.getElementById('btnToggleStats');
-    const statsSidebar = document.getElementById('statsSidebar');
-    const btnCloseStatsSidebar = document.getElementById('btnCloseStatsSidebar');
-
-    if (btnToggleStats && statsSidebar) {
-        btnToggleStats.onclick = () => {
-            if (window.innerWidth <= 1024) {
-                // На мобилках выезжает справа
-                statsSidebar.classList.add('active');
-            } else {
-                // На компьютерах просто скрывается/показывается
-                statsSidebar.classList.toggle('hidden-sidebar');
-            }
-        };
-
-        if (btnCloseStatsSidebar) {
-            btnCloseStatsSidebar.onclick = () => {
-                statsSidebar.classList.remove('active');
-            };
-        }
     }
 
     const btnImport = document.getElementById('btnImport');
@@ -236,14 +231,14 @@ function bindEvents() {
         exportCSV(inventory);
     };
 
-    // CRUD кнопки
+    // === КНОПКИ ДЕЙСТВИЙ ===
     document.getElementById('btnAdd')?.addEventListener('click', () => requireAuth('add'));
 
     const btnItemStats = document.getElementById('btnItemStats');
     if (btnItemStats) btnItemStats.onclick = () => {
         const checked = document.querySelector('.row-selector:checked');
         if (checked) showItemStats(checked.dataset.code);
-        else showToast('Выберите позицию', 'error');
+        else if (typeof showToast === 'function') showToast('Выберите позицию', 'error');
     };
 
     const btnEdit = document.getElementById('btnEdit');
@@ -262,17 +257,17 @@ function bindEvents() {
     if (btnWriteOff) btnWriteOff.onclick = () => {
         const checkedBoxes = Array.from(document.querySelectorAll('.row-selector:checked'));
         if (checkedBoxes.length === 0) {
-            showToast('Выберите хотя бы одну позицию (галочкой)', 'error');
+            if (typeof showToast === 'function') showToast('Выберите хотя бы одну позицию', 'error');
             return;
         }
         openBulkWriteOffModal(checkedBoxes.map(cb => cb.dataset.code));
     };
 
-    // Импорт
+    // === ИМПОРТ ===
     const importInput = document.getElementById('importFileInput');
     if (importInput) importInput.onchange = async (e) => {
         if (!currentUser || !['moderator', 'admin', 'storekeeper'].includes(currentUser.role)) {
-            showToast('Требуется авторизация', 'error');
+            if (typeof showToast === 'function') showToast('Требуется авторизация', 'error');
             e.target.value = '';
             return;
         }
@@ -303,37 +298,39 @@ function bindEvents() {
                     throw new Error(err.error || 'Ошибка импорта');
                 }
                 const result = await res.json();
-                showToast(`✅ Импортировано: ${result.count}`, 'success');
-                if (result.skippedCount) showToast(`Пропущено: ${result.skippedCount}`, 'warning');
+                if (typeof showToast === 'function') {
+                    showToast(`✅ Импортировано: ${result.count}`, 'success');
+                    if (result.skippedCount) showToast(`Пропущено: ${result.skippedCount}`, 'warning');
+                }
                 
                 currentPage = 1;
                 await loadData();
-                await loadDirectoriesForForm();
+                if (typeof loadDirectoriesForForm === 'function') await loadDirectoriesForForm();
             } catch (err) {
-                showToast(err.message, 'error');
+                if (typeof showToast === 'function') showToast(err.message, 'error');
             }
             e.target.value = '';
         }
     };
 
-    // Модалки
-    document.getElementById('btnSubmit')?.addEventListener('click', (e) => {
-        e.preventDefault();
+    // === МОДАЛКИ ===
+    const btnSubmit = document.getElementById('btnSubmit');
+    if (btnSubmit) {
         const form = document.getElementById('itemForm');
         if (form) form.onsubmit = submitForm;
-    });
+    }
 
     const btnCancel = document.getElementById('btnCancel');
-    if (btnCancel) btnCancel.onclick = () => document.getElementById('modalOverlay').classList.add('hidden');
+    if (btnCancel) btnCancel.onclick = () => document.getElementById('modalOverlay')?.classList.add('hidden');
 
     const btnCloseView = document.getElementById('btnCloseView');
-    if (btnCloseView) btnCloseView.onclick = () => document.getElementById('viewModalOverlay').classList.add('hidden');
+    if (btnCloseView) btnCloseView.onclick = () => document.getElementById('viewModalOverlay')?.classList.add('hidden');
 
     const btnConfirmDelete = document.getElementById('btnConfirmDelete');
     if (btnConfirmDelete) btnConfirmDelete.onclick = executeDelete;
 
     const btnConfirmCancel = document.getElementById('btnConfirmCancel');
-    if (btnConfirmCancel) btnConfirmCancel.onclick = () => document.getElementById('confirmOverlay').classList.add('hidden');
+    if (btnConfirmCancel) btnConfirmCancel.onclick = () => document.getElementById('confirmOverlay')?.classList.add('hidden');
 
     const btnCloseItemStats = document.getElementById('btnCloseItemStats');
     if (btnCloseItemStats) {
@@ -342,7 +339,7 @@ function bindEvents() {
         });
     }
 
-    // Escape
+    // === ESCAPE ===
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
             document.getElementById('itemStatsOverlay')?.classList.add('hidden');
@@ -361,15 +358,16 @@ function updateDate() {
     });
 }
 
-    
-
 // ========== СТАРТ ==========
 (async function init() {
-    await loadDirectoriesForForm();
+    if (typeof loadDirectoriesForForm === 'function') await loadDirectoriesForForm();
     bindEvents();
+    
     if (typeof initScannerButton === 'function') initScannerButton();
     if (typeof initStatsAccordion === 'function') initStatsAccordion();
+    
     updateDate();
     setInterval(updateDate, 60000);
-    updateAuthUI();
+    
+    if (typeof updateAuthUI === 'function') updateAuthUI();
 })();
