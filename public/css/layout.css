@@ -279,3 +279,76 @@
 .accordion-body {
     padding: 0.8rem;
 }
+
+/* ============ МАКЕТ С ПРАВОЙ ПАНЕЛЬЮ СТАТИСТИКИ ============ */
+.split-layout {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+}
+
+.main-content-area {
+    flex: 1;
+    min-width: 0; /* Важно, чтобы таблица не разрывала контейнер */
+}
+
+.stats-sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 80px; /* Прилипает при прокрутке */
+    transition: all 0.3s ease;
+}
+
+/* Когда панель скрыта */
+.stats-sidebar.hidden-sidebar {
+    display: none;
+}
+
+/* Адаптируем карточки под вертикальный вид */
+.stats-sidebar .stats-row {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 0;
+}
+
+.stats-sidebar .stat-card {
+    padding: 1rem;
+}
+
+/* Иконки в правой панели делаем более аккуратными */
+.stats-sidebar .stat-icon {
+    position: absolute;
+    right: 1rem;
+    top: 1rem;
+    font-size: 2rem;
+    opacity: 0.15;
+}
+
+/* На мобильных скрываем по умолчанию */
+@media (max-width: 1024px) {
+    .split-layout {
+        display: block;
+    }
+    .stats-sidebar {
+        position: fixed;
+        right: -100%;
+        top: 0;
+        height: 100vh;
+        max-height: 100vh;
+        z-index: 1000;
+        background: var(--bg);
+        padding: 1rem;
+        width: 85%;
+        max-width: 320px;
+        overflow-y: auto;
+        box-shadow: -5px 0 25px rgba(0,0,0,0.3);
+    }
+    .stats-sidebar.active {
+        right: 0;
+    }
+    .only-mobile {
+        display: inline-flex !important;
+    }
+}
