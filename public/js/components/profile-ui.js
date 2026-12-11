@@ -50,7 +50,7 @@ function injectMenu() {
       <a href="/reports_writeoffs.html" class="drawer-item"><span class="icon">📊</span> Отчет по списаниям</a>
       
       <div class="drawer-group-title admin-group" style="display:none;">Администрирование</div>
-      <a href="/admin/admin_writeoffs.html" class="drawer-item menu-writeoffs storekeeper-only" style="display:none;"><span class="icon">👑</span> Управление списаниями</a>
+      <a href="/admin/admin_writeoffs.html" class="drawer-item menu-writeoffs storekeeper-only" style="display:none;"><span class="icon">✍</span> Управление списаниями</a>
       <a href="/admin/users.html" class="drawer-item menu-users admin-only" style="display:none;"><span class="icon">👥</span> Пользователи</a>
       <a href="/admin/directories.html" class="drawer-item menu-directories" style="display:none;"><span class="icon">📚</span> Справочники</a>
       <a href="/admin/mailing.html" class="drawer-item menu-mailing admin-only" style="display:none;"><span class="icon">📧</span> Рассылка</a>
