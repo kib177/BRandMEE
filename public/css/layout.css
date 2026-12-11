@@ -403,6 +403,10 @@
     overflow-y: auto;
 }
 
+.stats-sidebar.hidden-sidebar {
+    display: none !important;
+}
+
 .stats-sidebar .stats-row {
     display: flex;
     flex-direction: column;
