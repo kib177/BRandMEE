@@ -79,10 +79,10 @@
 
 /* Основной контейнер */
 .main-container {
-    max-width: 1580px;
-    width: 96%;
+    max-width: 1700px;
+    width: 98%;
     margin: 0 auto;
-    padding: 1.2rem;
+    padding: 1rem;
 }
 
 /* Карточки статистики */
@@ -283,14 +283,14 @@
 /* ============ ТРЕХКОЛОНОЧНЫЙ МАКЕТ ============ */
 .layout-split {
     display: flex;
-    gap: 1.25rem;
+    gap: 1rem;
     align-items: flex-start;
     width: 100%;
 }
 
 /* ЛЕВАЯ КОЛОНКА — Фильтры */
 .filter-sidebar {
-    width: 260px;
+    width: 230px;
     flex-shrink: 0;
     background: var(--card-bg);
     border-radius: var(--radius);
@@ -390,7 +390,7 @@
 
 /* ПРАВАЯ КОЛОНКА — Статистика */
 .stats-sidebar {
-    width: 240px;
+    width: 220px;
     flex-shrink: 0;
     background: var(--card-bg);
     border-radius: var(--radius);
