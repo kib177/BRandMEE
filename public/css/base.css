@@ -39,6 +39,10 @@ body {
     transition: opacity 0.2s ease-in;
 }
 
+body.app-ready {
+    opacity: 1;
+}
+
 /* Кнопка-иконка в правом верхнем углу модального окна */
 .btn-icon-info {
     position: absolute;
