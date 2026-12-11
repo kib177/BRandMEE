@@ -9,7 +9,13 @@ function injectMenu() {
   const menuBtn = document.createElement('button');
   menuBtn.className = 'btn-icon-menu';
   menuBtn.id = 'menuToggle';
-  menuBtn.innerHTML = '☰';
+  menuBtn.innerHTML = `
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+`;
   headerInner.appendChild(menuBtn);
 
   // Создаем затемнение и саму панель
@@ -110,7 +116,125 @@ function updateDrawerInfo() {
 }
 
 function openProfileModal() {
-  // ... (Код модалки профиля остается без изменений, скопируйте его из старого файла) ...
-  // Для краткости я его пропустил, но он должен быть здесь!
-  // Если у вас старая модалка работала, просто скопируйте функцию openProfileModal из старого profile-ui.js в этот файл.
+  const old = document.getElementById('profileModalOverlay');
+  if (old) old.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'profileModalOverlay';
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal" style="max-width: 450px; position: relative;">
+      <button class="btn-icon-info" id="closeProfileModal" style="position:absolute; top:10px; right:10px;">✕</button>
+      <h2>Настройки профиля</h2>
+      <form id="profileForm">
+        <div class="form-group">
+          <label>Новый логин (оставьте пустым, чтобы не менять)</label>
+          <input type="text" id="newUsername" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="newEmail">
+        </div>
+        <div class="form-group">
+          <label>Текущий пароль *</label>
+          <input type="password" id="currentPassword" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Новый пароль (оставьте пустым, чтобы не менять)</label>
+          <input type="password" id="newPassword" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Подтверждение нового пароля</label>
+          <input type="password" id="newPasswordConfirm" autocomplete="off">
+        </div>
+        <div class="form-error" id="profileError" style="display:none;"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  // Предзаполняем email из currentUser (если доступен)
+  if (typeof currentUser !== 'undefined' && currentUser && currentUser.email) {
+    overlay.querySelector('#newEmail').value = currentUser.email;
+  }
+
+  // Закрытие по крестику или клику вне модалки
+  overlay.querySelector('#closeProfileModal').addEventListener('click', () => overlay.remove());
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
+
+  // Отправка формы
+  overlay.querySelector('#profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const currentPassword     = overlay.querySelector('#currentPassword').value;
+    const newUsername         = overlay.querySelector('#newUsername').value.trim();
+    const newPassword         = overlay.querySelector('#newPassword').value;
+    const newPasswordConfirm  = overlay.querySelector('#newPasswordConfirm').value;
+    const newEmail            = overlay.querySelector('#newEmail').value.trim();
+
+    const errEl = overlay.querySelector('#profileError');
+    errEl.style.display = 'none';
+
+    // Проверка совпадения паролей
+    if (newPassword || newPasswordConfirm) {
+        if (newPassword !== newPasswordConfirm) {
+            errEl.textContent = 'Пароли не совпадают';
+            errEl.style.display = 'block';
+            return;
+        }
+        if (newPassword.length < 4) {
+            errEl.textContent = 'Новый пароль слишком короткий';
+            errEl.style.display = 'block';
+            return;
+        }
+    }
+
+    try {
+      const res = await fetch('/api/auth/update-profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({
+          currentPassword,
+          newUsername: newUsername || undefined,
+          newPassword: newPassword || undefined,
+          newEmail: newEmail || undefined
+        })
+      });
+      const data = await res.json();
+      
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Ошибка';
+        errEl.style.display = 'block';
+        return;
+      }
+      
+      if (data.user) {
+        if (typeof currentUser !== 'undefined' && currentUser) {
+          currentUser.username = data.user.username;
+          currentUser.email = data.user.email;
+          currentUser.display_name = data.user.display_name;
+        }
+        if (typeof updateAuthUI === 'function') updateAuthUI();
+      }
+      overlay.remove();
+      
+      // Используем наше красивое уведомление вместо alert
+      if (typeof showToast === 'function') {
+        showToast('Профиль успешно обновлён', 'success');
+      } else {
+        alert('Профиль обновлён');
+      }
+      
+    } catch (err) {
+      errEl.textContent = 'Ошибка сети';
+      errEl.style.display = 'block';
+    }
+  });
 }
