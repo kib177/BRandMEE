@@ -114,6 +114,7 @@ function showLoginModal(onSuccess) {
 }
 
 // Обновление интерфейса при изменении авторизации
+// Обновление интерфейса при изменении авторизации
 function updateAuthUI() {
     const isLoggedIn = !!currentUser;
     const role = currentUser?.role;
@@ -132,7 +133,7 @@ function updateAuthUI() {
         el.style.display = (isLoggedIn && (role === 'storekeeper' || role === 'moderator' || role === 'admin')) ? '' : 'none';
     });
 
-    // Обновляем текст в шапке
+    // Обновляем текст в шапке (точка и имя)
     const authDot = document.getElementById('authDot');
     const authLabel = document.getElementById('authLabel');
     if (authDot && authLabel) {
@@ -145,24 +146,8 @@ function updateAuthUI() {
         }
     }
 
-    // Кнопка входа/выхода
-    let loginBtn = document.getElementById('btnLoginLogout');
-    if (!loginBtn) {
-        loginBtn = document.createElement('button');
-        loginBtn.id = 'btnLoginLogout';
-        loginBtn.className = 'btn btn-sm btn-outline';
-        loginBtn.style.color = '#1a3c5e';
-        loginBtn.style.borderColor = 'rgba(255,255,255,0.7)';
-        const headerInner = document.querySelector('.header-inner');
-        if (headerInner) headerInner.appendChild(loginBtn);
-    }
-    if (isLoggedIn) {
-        loginBtn.textContent = 'Выйти';
-        loginBtn.onclick = logout;
-    } else {
-        loginBtn.textContent = 'Войти';
-        loginBtn.onclick = () => showLoginModal();
-    }
+    // УДАЛЕНО: создание кнопки "Войти/Выйти" в шапке. 
+    // Теперь выход доступен только в бургер-меню.
 
     // Обновляем видимость пунктов бургер-меню
     updateMenuVisibility(isLoggedIn, role);
