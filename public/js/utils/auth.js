@@ -174,21 +174,58 @@ function updateAuthUI() {
 
 // Показ/скрытие пунктов меню в зависимости от роли
 function updateMenuVisibility(isLoggedIn, role) {
-    const items = [
-        { id: 'menuServiceRequests', visible: isLoggedIn },
-        { id: 'menuIncidents', visible: isLoggedIn },
-        { id: 'menuReportsWriteoffs', visible: isLoggedIn},
-        { id: 'menuBackup', visible: isLoggedIn && role === 'admin' },
-        { id: 'menuUsers', visible: isLoggedIn && role === 'admin' },
-        { id: 'menuMailing', visible: isLoggedIn && role === 'admin' },
-        { id: 'menuLabels', visible: isLoggedIn},
-        { id: 'menuDirectories', visible: isLoggedIn && (role === 'admin' || role === 'moderator') }
-    ];
+    // Находим все элементы меню
+    const elWriteoffs = document.querySelector('.menu-writeoffs');
+    const elUsers = document.querySelector('.menu-users');
+    const elDirectories = document.querySelector('.menu-directories');
+    const elMailing = document.querySelector('.menu-mailing');
+    const elBackup = document.querySelector('.menu-backup');
+    const elIncidents = document.querySelector('.menu-incidents');
+    const elLabels = document.querySelector('.menu-labels');
+    const adminGroupTitle = document.querySelector('.admin-group');
+    
+    if (isLoggedIn) {
+        // Журнал неисправностей - всем
+        if (elIncidents) elIncidents.style.display = 'flex';
+        
+        // Наклейки - админ, модератор, кладовщик
+        if (elLabels) {
+            elLabels.style.display = (role === 'admin' || role === 'moderator' || role === 'storekeeper') ? 'flex' : 'none';
+        }
 
-    items.forEach(item => {
-        const el = document.getElementById(item.id);
-        if (el) el.style.display = item.visible ? 'block' : 'none';
-    });
+        // Управление списаниями - админ, модератор, кладовщик
+        if (elWriteoffs) {
+            elWriteoffs.style.display = (role === 'admin' || role === 'moderator' || role === 'storekeeper') ? 'flex' : 'none';
+        }
+
+        // Справочники - админ, модератор
+        if (elDirectories) {
+            elDirectories.style.display = (role === 'admin' || role === 'moderator') ? 'flex' : 'none';
+        }
+
+        // Только для админа
+        if (elUsers) elUsers.style.display = (role === 'admin') ? 'flex' : 'none';
+        if (elMailing) elMailing.style.display = (role === 'admin') ? 'flex' : 'none';
+        if (elBackup) elBackup.style.display = (role === 'admin') ? 'flex' : 'none';
+        
+        // Показываем заголовок админ-группы, если есть хоть один видимый пункт
+        if (adminGroupTitle) {
+            if (role === 'admin' || role === 'moderator' || role === 'storekeeper') {
+                adminGroupTitle.style.display = 'block';
+            } else {
+                adminGroupTitle.style.display = 'none';
+            }
+        }
+        
+        // Вызываем обновление данных в дровере (если он открыт)
+        if (typeof updateDrawerInfo === 'function') updateDrawerInfo();
+        
+    } else {
+        // Если не залогинен - прячем все системные пункты
+        const itemsToHide = document.querySelectorAll('.drawer-item:not([href="/"])');
+        itemsToHide.forEach(el => el.style.display = 'none');
+        if (adminGroupTitle) adminGroupTitle.style.display = 'none';
+    }
 }
 
 function getToken() {
