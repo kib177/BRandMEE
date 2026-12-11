@@ -129,9 +129,9 @@
                 <button class="btn btn-outline only-mobile" id="btnToggleSidebar">☰ Фильтры</button>
                 <button class="btn btn-primary auth-required storekeeper-only" id="btnAdd">➕ Добавить</button>
                 
-                <div class="dropdown-wrapper">
-                    <button class="btn btn-outline" id="btnFileActions">📁 Файлы ▾</button>
-                    <div class="dropdown-content hidden" id="fileActionsMenu">
+                <div class="dropdown-wrapper auth-required storekeeper-only">
+    <button class="btn btn-outline" id="btnFileActions">📁 Файлы ▾</button>
+    <div class="dropdown-content hidden" id="fileActionsMenu">
                         <button class="dropdown-item-btn auth-required moderator-only" id="btnImport">📤 Импорт CSV/Excel</button>
                         <button class="dropdown-item-btn auth-required storekeeper-only" id="btnExportExcel">📊 Экспорт Excel</button>
                         <button class="dropdown-item-btn auth-required storekeeper-only" id="btnExportCSV">📄 Экспорт CSV</button>
