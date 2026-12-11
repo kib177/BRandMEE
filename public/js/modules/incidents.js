@@ -25,7 +25,7 @@ function canDelete() {
          }
 
   // Загрузка списка оборудования
-   async function loadEquipment() {
+     async function loadEquipment() {
     try {
       const res = await fetch('/api/directories/equipment', {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -33,33 +33,64 @@ function canDelete() {
       if (!res.ok) throw new Error('Ошибка загрузки оборудования');
       const equips = await res.json();
       
-      const datalist = document.getElementById('equipmentList');
       const input = document.getElementById('equipmentSearch');
-      
-      // Заполняем datalist (название видно, ID передается через value)
-      datalist.innerHTML = equips.map(e => `<option value="${e.name}" data-id="${e.id}"></option>`).join('');
+      const dropdown = document.getElementById('equipmentDropdown');
 
-      // Обработчик выбора
-      input.addEventListener('change', async () => {
-        const val = input.value;
-        const selectedOption = equips.find(e => e.name === val);
-        
-        if (!selectedOption) {
-          document.getElementById('incidentList').innerHTML = '<p>Выберите оборудование для просмотра истории.</p>';
-          document.getElementById('btnAddIncident').style.display = 'none';
-          document.getElementById('selectedEquipment').textContent = '';
-          return;
+      // Функция отрисовки списка с учетом поиска
+      const renderList = (filterText = '') => {
+        const filtered = equips.filter(e => 
+          e.name.toLowerCase().includes(filterText.toLowerCase())
+        );
+
+        if (filtered.length === 0) {
+          dropdown.innerHTML = '<div style="padding: 0.8rem; color: #888; text-align: center;">Ничего не найдено</div>';
+        } else {
+          dropdown.innerHTML = filtered.map(e => `
+            <div class="custom-equipment-item" data-id="${e.id}" data-name="${escapeHtml(e.name)}">
+              ${escapeHtml(e.name)}
+            </div>
+          `).join('');
         }
-        
-        const equipmentId = selectedOption.id;
-        const equipmentName = selectedOption.name;
-        
-        document.getElementById('incidentEquipmentId').value = equipmentId;
-        document.getElementById('incidentEquipmentName').value = equipmentName;
-        document.getElementById('btnAddIncident').style.display = canEdit() ? 'inline-flex' : 'none';
-        document.getElementById('selectedEquipment').textContent = 'Оборудование: ' + equipmentName;
-        await loadIncidents(equipmentId);
+
+        // Навешиваем клики на элементы списка
+        dropdown.querySelectorAll('.custom-equipment-item').forEach(el => {
+          el.addEventListener('click', async () => {
+            const equipmentId = el.dataset.id;
+            const equipmentName = el.dataset.name;
+            
+            input.value = equipmentName; // Подставляем текст в поле
+            dropdown.classList.add('hidden'); // Скрываем список
+            
+            // Запускаем логику загрузки
+            document.getElementById('incidentEquipmentId').value = equipmentId;
+            document.getElementById('incidentEquipmentName').value = equipmentName;
+            document.getElementById('btnAddIncident').style.display = canEdit() ? 'inline-flex' : 'none';
+            document.getElementById('selectedEquipment').textContent = 'Оборудование: ' + equipmentName;
+            
+            await loadIncidents(equipmentId);
+          });
+        });
+      };
+
+      // Показываем список при клике на поле
+      input.addEventListener('focus', () => {
+        renderList(input.value);
+        dropdown.classList.remove('hidden');
       });
+
+      // Фильтруем при вводе текста
+      input.addEventListener('input', () => {
+        renderList(input.value);
+        dropdown.classList.remove('hidden');
+      });
+
+      // Закрываем список при клике мимо него
+      document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !dropdown.contains(e.target)) {
+          dropdown.classList.add('hidden');
+        }
+      });
+
     } catch (e) {
       console.error(e);
       document.getElementById('incidentList').innerHTML = '<p style="color:red;">Ошибка загрузки оборудования</p>';
