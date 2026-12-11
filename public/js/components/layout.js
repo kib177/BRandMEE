@@ -17,5 +17,9 @@
         if (typeof updateDate === 'function') updateDate();
     } catch (e) {
         console.warn('Не удалось загрузить общую шапку:', e);
+    } finally {
+        // ДОБАВЛЯЕМ СТРОКУ: показываем страницу, когда всё готово
+        // (даже если шапка не загрузилась, чтобы сайт не остался белым экраном)
+        document.body.classList.add('app-ready');
     }
 })();
