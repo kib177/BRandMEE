@@ -174,58 +174,80 @@ function updateAuthUI() {
 
 // Показ/скрытие пунктов меню в зависимости от роли
 function updateMenuVisibility(isLoggedIn, role) {
-    // Находим все элементы меню
-    const elWriteoffs = document.querySelector('.menu-writeoffs');
-    const elUsers = document.querySelector('.menu-users');
-    const elDirectories = document.querySelector('.menu-directories');
-    const elMailing = document.querySelector('.menu-mailing');
-    const elBackup = document.querySelector('.menu-backup');
-    const elIncidents = document.querySelector('.menu-incidents');
-    const elLabels = document.querySelector('.menu-labels');
-    const adminGroupTitle = document.querySelector('.admin-group');
+    // Проверяем, есть ли на странице новое боковое меню (Side Drawer)
+    const sideDrawer = document.getElementById('sideDrawer');
     
-    if (isLoggedIn) {
-        // Журнал неисправностей - всем
-        if (elIncidents) elIncidents.style.display = 'flex';
+    if (sideDrawer) {
+        const allItems = sideDrawer.querySelectorAll('.drawer-item');
+        const adminGroupTitle = sideDrawer.querySelector('.admin-group');
         
-        // Наклейки - админ, модератор, кладовщик
-        if (elLabels) {
-            elLabels.style.display = (role === 'admin' || role === 'moderator' || role === 'storekeeper') ? 'flex' : 'none';
-        }
+        if (isLoggedIn) {
+            // 1. СНАЧАЛА ПОКАЗЫВАЕМ ВСЕ ПУНКТЫ МЕНЮ
+            allItems.forEach(el => {
+                if (el.id !== 'drawerLogoutBtn') { 
+                    el.style.display = 'flex'; 
+                }
+            });
+            
+            // 2. ПОТОМ ПРЯЧЕМ ТО, ЧТО НЕДОСТУПНО ПО РОЛИ
+            const elWriteoffs = sideDrawer.querySelector('.menu-writeoffs');
+            const elLabels = sideDrawer.querySelector('.menu-labels');
+            const elDirectories = sideDrawer.querySelector('.menu-directories');
+            const elUsers = sideDrawer.querySelector('.menu-users');
+            const elMailing = sideDrawer.querySelector('.menu-mailing');
+            const elBackup = sideDrawer.querySelector('.menu-backup');
 
-        // Управление списаниями - админ, модератор, кладовщик
-        if (elWriteoffs) {
-            elWriteoffs.style.display = (role === 'admin' || role === 'moderator' || role === 'storekeeper') ? 'flex' : 'none';
-        }
-
-        // Справочники - админ, модератор
-        if (elDirectories) {
-            elDirectories.style.display = (role === 'admin' || role === 'moderator') ? 'flex' : 'none';
-        }
-
-        // Только для админа
-        if (elUsers) elUsers.style.display = (role === 'admin') ? 'flex' : 'none';
-        if (elMailing) elMailing.style.display = (role === 'admin') ? 'flex' : 'none';
-        if (elBackup) elBackup.style.display = (role === 'admin') ? 'flex' : 'none';
-        
-        // Показываем заголовок админ-группы, если есть хоть один видимый пункт
-        if (adminGroupTitle) {
-            if (role === 'admin' || role === 'moderator' || role === 'storekeeper') {
-                adminGroupTitle.style.display = 'block';
-            } else {
-                adminGroupTitle.style.display = 'none';
+            if (role !== 'admin' && role !== 'moderator' && role !== 'storekeeper') {
+                if (elWriteoffs) elWriteoffs.style.display = 'none';
+                if (elLabels) elLabels.style.display = 'none';
             }
+            if (role !== 'admin' && role !== 'moderator') {
+                if (elDirectories) elDirectories.style.display = 'none';
+            }
+            if (role !== 'admin') {
+                if (elUsers) elUsers.style.display = 'none';
+                if (elMailing) elMailing.style.display = 'none';
+                if (elBackup) elBackup.style.display = 'none';
+            }
+            
+            // 3. Управляем заголовком "Администрирование"
+            if (adminGroupTitle) {
+                if (role === 'admin' || role === 'moderator' || role === 'storekeeper') {
+                    adminGroupTitle.style.display = 'block';
+                } else {
+                    adminGroupTitle.style.display = 'none';
+                }
+            }
+            
+            // Обновляем имя в шапке меню
+            if (typeof updateDrawerInfo === 'function') updateDrawerInfo();
+            
+        } else {
+            // Если не залогинен — прячем всё, кроме "Главной"
+            allItems.forEach(el => {
+                if (el.getAttribute('href') !== '/') el.style.display = 'none';
+            });
+            if (adminGroupTitle) adminGroupTitle.style.display = 'none';
         }
-        
-        // Вызываем обновление данных в дровере (если он открыт)
-        if (typeof updateDrawerInfo === 'function') updateDrawerInfo();
-        
-    } else {
-        // Если не залогинен - прячем все системные пункты
-        const itemsToHide = document.querySelectorAll('.drawer-item:not([href="/"])');
-        itemsToHide.forEach(el => el.style.display = 'none');
-        if (adminGroupTitle) adminGroupTitle.style.display = 'none';
+        return; // Выходим, так как меню обновлено
     }
+
+    // Старый код для выпадающего меню (на случай, если где-то осталось)
+    const items = [
+        { id: 'menuServiceRequests', visible: isLoggedIn },
+        { id: 'menuReportsWriteoffs', visible: isLoggedIn },
+        { id: 'menuUsers', visible: isLoggedIn && role === 'admin' },
+        { id: 'menuMailing', visible: isLoggedIn && role === 'admin' },
+        { id: 'menuLabels', visible: isLoggedIn && (role === 'admin' || role === 'moderator' || role === 'storekeeper') },
+        { id: 'menuDirectories', visible: isLoggedIn && (role === 'admin' || role === 'moderator') },
+        { id: 'menuBackup', visible: isLoggedIn && role === 'admin' },
+        { id: 'menuIncidents', visible: isLoggedIn }
+    ];
+
+    items.forEach(item => {
+        const el = document.getElementById(item.id);
+        if (el) el.style.display = item.visible ? 'block' : 'none';
+    });
 }
 
 function getToken() {
