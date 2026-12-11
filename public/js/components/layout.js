@@ -26,7 +26,7 @@
         if (typeof updateDate === 'function') updateDate();
     } catch (e) {
         console.warn('Не удалось загрузить общую шапку:', e);
-        // Если шапка не загрузилась, оставляем заглушку (чтобы не было белого экрана)
+    
     } finally {
                 // (даже если шапка не загрузилась, чтобы сайт не остался белым экраном)
         document.body.classList.add('app-ready');
