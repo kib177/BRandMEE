@@ -35,6 +35,8 @@ body {
     line-height: 1.5;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
+    opacity: 0;
+    transition: opacity 0.2s ease-in;
 }
 
 /* Кнопка-иконка в правом верхнем углу модального окна */
