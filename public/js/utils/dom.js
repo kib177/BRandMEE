@@ -123,7 +123,7 @@ function initSearchHistory(inputId) {
 
     // Оборачиваем сохранение в debounce на 2000 мс (2 секунды)
     // Функция debounce уже есть в этом файле dom.js
-    const debouncedSave = debounce(saveSearch, 2000);
+    const debouncedSave = debounce(saveSearch, 3000);
 
     // 1. Сохраняем через 2 секунды после того, как пользователь перестал печатать
     input.addEventListener('input', debouncedSave);
@@ -133,3 +133,29 @@ function initSearchHistory(inputId) {
         if (e.key === 'Enter') saveSearch();
     });
 }
+
+// Универсальный обработчик: закрытие модалок при клике на фон
+document.addEventListener('click', (e) => {
+    // Проверяем, что кликнули именно по фону (overlay), а не по содержимому модалки
+    if (e.target.classList.contains('modal-overlay')) {
+        
+        // Сканер нельзя просто скрыть — его нужно корректно остановить
+        if (e.target.id === 'scannerModalOverlay') {
+            if (typeof stopScanner === 'function') {
+                stopScanner();
+            } else {
+                e.target.classList.add('hidden');
+            }
+            return;
+        }
+
+        // Модалку профиля убираем из DOM (она создается динамически)
+        if (e.target.id === 'profileModalOverlay') {
+            e.target.remove();
+            return;
+        }
+
+        // Остальные модалки просто скрываем классом
+        e.target.classList.add('hidden');
+    }
+});
