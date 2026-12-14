@@ -358,18 +358,17 @@ function updateDate() {
     });
 }
 
-// ========== МАССОВОЕ СПИСАНИЕ ==========
+// ========== ЛОГИКА МАССОВОГО СПИСАНИЯ ==========
+
 async function openBulkWriteOffModal(codes) {
     const overlay = document.getElementById('bulkWriteOffOverlay');
     const tbody = document.getElementById('bulkWriteOffItemsBody');
     const equipSelect = document.getElementById('bulkWriteOffEquipment');
     
-    if (!overlay || !tbody || !equipSelect) return;
-
     tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Загрузка...</td></tr>';
     overlay.classList.remove('hidden');
 
-    // 1. Загружаем оборудование (если еще не загружено)
+    // 1. Загружаем оборудование
     if (equipSelect.options.length <= 1) {
         try {
             const res = await fetch('/api/directories/equipment', {
@@ -378,7 +377,7 @@ async function openBulkWriteOffModal(codes) {
             if (res.ok) {
                 const equips = await res.json();
                 equipSelect.innerHTML = '<option value="">— Выберите оборудование —</option>' + 
-                    equips.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
+                    equips.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
             }
         } catch (e) { console.error(e); }
     }
@@ -388,28 +387,113 @@ async function openBulkWriteOffModal(codes) {
     for (const code of codes) {
         const item = inventory.find(i => i.code === code);
         if (!item) continue;
+
+        // Если на складе 0 или меньше, блокируем ввод
+        const isOutOfStock = item.quantity <= 0;
         
-                html += `
+        html += `
             <tr>
                 <td>
-                    <b style="font-size: 0.8rem;">${escapeHtml(item.code)}</b><br>
-                    <span style="font-size:0.7rem; color:#555;">${escapeHtml(item.name)}</span>
+                    <b>${escapeHtml(item.code)}</b><br>
+                    <span style="font-size:0.8rem; color:#555;">${escapeHtml(item.name)}</span>
                 </td>
                 <td>
                     <input type="number" class="bulk-qty-input" data-code="${item.code}" 
                            value="${isOutOfStock ? 0 : 1}" min="${isOutOfStock ? 0 : 0.01}" max="${item.quantity}" step="0.01"
-                           style="width: 50px; padding: 0.2rem; text-align: center; font-size: 0.8rem;" ${isOutOfStock ? 'disabled' : ''}>
-                    <div style="font-size: 0.6rem; color: #888; margin-top: 2px;">Макс: ${item.quantity}</div>
+                           style="width: 80px; padding: 0.3rem; text-align: center;" ${isOutOfStock ? 'disabled' : ''}>
+                    <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Доступно: ${item.quantity}</div>
                 </td>
             </tr>
         `;
     }
     tbody.innerHTML = html;
     
-    // Очищаем комментарий
-    const commentEl = document.getElementById('bulkWriteOffComment');
-    if (commentEl) commentEl.value = '';
+    document.getElementById('bulkWriteOffComment').value = '';
 }
+
+// Обработчики кнопок (добавьте это в bindEvents или в конец файла)
+document.getElementById('btnCloseBulkWriteOff').onclick = () => {
+    document.getElementById('bulkWriteOffOverlay').classList.add('hidden');
+};
+document.getElementById('btnCancelBulkWriteOff').onclick = () => {
+    document.getElementById('bulkWriteOffOverlay').classList.add('hidden');
+};
+
+document.getElementById('btnSubmitBulkWriteOff').onclick = async () => {
+    const equipId = document.getElementById('bulkWriteOffEquipment').value;
+    const comment = document.getElementById('bulkWriteOffComment').value;
+    
+    if (!equipId) {
+        showToast('Выберите оборудование', 'error');
+        return;
+    }
+
+    const inputs = document.querySelectorAll('.bulk-qty-input:not([disabled])');
+    const items = [];
+    let hasInvalidQty = false;
+    
+    for (const input of inputs) {
+        const qty = parseFloat(input.value);
+        const maxQty = parseFloat(input.max);
+        
+        if (qty > maxQty) {
+            hasInvalidQty = true;
+            input.style.borderColor = 'red';
+            break;
+        }
+
+        if (qty > 0) {
+            items.push({ code: input.dataset.code, quantity: qty });
+        }
+    }
+
+    if (hasInvalidQty) {
+        showToast('Количество превышает остаток на складе!', 'error');
+        return;
+    }
+
+    if (items.length === 0) {
+        showToast('Укажите количество хотя бы для одной позиции', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('btnSubmitBulkWriteOff');
+    btn.disabled = true;
+    btn.textContent = 'Отправка...';
+
+    try {
+        const res = await fetch('/api/write-offs/batch', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${getToken()}`
+            },
+            body: JSON.stringify({ items, equipment_id: parseInt(equipId), comment })
+        });
+
+        // Читаем ответ сервера
+        const data = await res.json().catch(() => ({}));
+        
+        if (!res.ok) {
+            // Показываем ту самую ошибку 400, которую прислал сервер (например, "Позиция не найдена")
+            throw new Error(data.error || 'Ошибка при списании');
+        }
+
+        showToast(`✅ Создано заявок: ${data.count}`, 'success');
+        document.getElementById('bulkWriteOffOverlay').classList.add('hidden');
+        
+        // Снимаем галочки в таблице
+        document.querySelectorAll('.row-selector').forEach(cb => cb.checked = false);
+        if (typeof updateActionButtons === 'function') updateActionButtons();
+
+    } catch (err) {
+        // Ярко показываем ошибку
+        alert('Ошибка списания:\n\n' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '📤 Отправить заявку';
+    }
+};
 
 // ========== СТАРТ ==========
 (async function init() {
