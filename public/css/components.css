@@ -577,8 +577,7 @@ tbody tr.low-stock:hover {
 }
 .modal h2 { margin-bottom: 1rem; color: var(--primary); }
 
-/* Скрываем стандартную стрелочку у полей с историей поиска (datalist) */
-input::-webkit-calendar-picker-indicator {
+input[list]::-webkit-calendar-picker-indicator {
     display: none !important;
     opacity: 0 !important;
 }
