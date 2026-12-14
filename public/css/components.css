@@ -875,6 +875,77 @@ input[list]::-moz-list-arrow {
 .btn-icon.success { color: var(--success); }
 .btn-icon.danger { color: var(--danger); }
 
+/* ============ ОТЧЕТ ЗА ГОД ============ */
+.report-title {
+    font-size: 1.1rem;
+    color: var(--primary);
+    margin-bottom: 1rem;
+    margin-top: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--border);
+}
+
+/* Сетка для оборудования */
+.equip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.equip-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    transition: box-shadow 0.2s;
+}
+
+.equip-card:hover {
+    box-shadow: var(--shadow-sm);
+    background: #fff;
+}
+
+.equip-name {
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 0.9rem;
+    word-wrap: break-word;
+}
+
+.equip-stats {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+/* Бейджи для карточек оборудования */
+.badge {
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-danger {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-light {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+/* Фикс для таблицы детализации, чтобы слова переносились */
+.modern-table td {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
 /* ============ МОБИЛЬНАЯ ВЕРСИЯ (Drawer) ============ */
 @media (max-width: 1024px) {
     .layout-split {
