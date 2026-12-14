@@ -779,12 +779,11 @@ input[list]::-moz-list-arrow {
 }
 
 /* Современная таблица */
-.modern-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.85rem;
+.modern-table td {
+    padding: 0.6rem 0.8rem; 
+    border-bottom: 1px solid #eef1f5;
+    vertical-align: middle;
 }
-
 .modern-table th {
     background: #f8fafc;
     color: var(--text-secondary);
@@ -859,8 +858,11 @@ input[list]::-moz-list-arrow {
 .btn-icon.danger { color: var(--danger); }
 
 .actions-cell {
-    text-align: right;
-    white-space: nowrap;
+    display: flex;             
+    justify-content: flex-end; 
+    align-items: center;
+    gap: 0.5rem;              
+    height: 100%;
 }
 
 /* ============ МОБИЛЬНАЯ ВЕРСИЯ (Drawer) ============ */
