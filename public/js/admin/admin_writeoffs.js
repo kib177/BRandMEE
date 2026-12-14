@@ -71,30 +71,51 @@ async function loadRequests(params = {}) {
 function renderTable(requests) {
     const tbody = document.querySelector('#requestsTable tbody');
     if (!tbody) return;
-    
+
+    if (requests.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 2rem; color: #888;">Заявок не найдено</td></tr>';
+        return;
+    }
+
+    const statusMap = {
+        'pending': 'Ожидает',
+        'approved': 'Подтверждено',
+        'rejected': 'Отклонено'
+    };
+
     tbody.innerHTML = requests.map(r => `
         <tr>
-            <td>${r.id}</td>
-            <td>${escapeHtml(r.item_code)}</td>
-            <td>${escapeHtml(r.item_name)}</td>
-            <td>${escapeHtml(r.model || '—')}</td>
-            <td>${r.quantity}</td>
-            <td>${escapeHtml(r.unit)}</td>
-            <td>${escapeHtml(r.equipment_name || '—')}</td>
-            <td>${escapeHtml(r.requester_display_name || r.requested_by)}</td>
-            <td>${new Date(r.requested_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })}</td>
-            <td class="status" style="color:${r.status==='approved'?'green':r.status==='rejected'?'red':'orange'}">${r.status}</td>
-            <td title="${escapeHtml(r.comment || '')}">${escapeHtml(r.comment ? r.comment.substring(0, 30) + (r.comment.length > 30 ? '…' : '') : '—')}</td>
+            <td class="text-muted">#${r.id}</td>
+            <td><span class="type-badge">${escapeHtml(r.item_code)}</span></td>
             <td>
-              ${r.status === 'pending' ? `
-                <button class="btn btn-success btn-sm js-resolve" data-id="${r.id}" data-status="approved">✅</button>
-                <button class="btn btn-danger btn-sm js-resolve" data-id="${r.id}" data-status="rejected">❌</button>
-              ` : ''}
-              <button class="btn btn-outline btn-sm js-delete-request" data-id="${r.id}" title="Удалить заявку">🗑️</button>
+                <div class="item-name">${escapeHtml(r.item_name)}</div>
+                <div class="item-model">${escapeHtml(r.model || '—')}</div>
+            </td>
+            <td style="text-align: center;">
+                <b>${r.quantity}</b> <span style="font-size:0.75rem; color:#666;">${escapeHtml(r.unit)}</span>
+            </td>
+            <td>${escapeHtml(r.equipment_name || '—')}</td>
+            <td>
+                <div class="user-info">${escapeHtml(r.requester_display_name || r.requested_by)}</div>
+                <div class="date-info">${new Date(r.requested_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })}</div>
+            </td>
+            <td>
+                <span class="status-badge ${r.status}">${statusMap[r.status] || r.status}</span>
+            </td>
+            <td title="${escapeHtml(r.comment || '')}" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                ${escapeHtml(r.comment || '—')}
+            </td>
+            <td class="actions-cell">
+                ${r.status === 'pending' ? `
+                    <button class="btn-icon success js-resolve" data-id="${r.id}" data-status="approved" title="Подтвердить">✅</button>
+                    <button class="btn-icon danger js-resolve" data-id="${r.id}" data-status="rejected" title="Отклонить">❌</button>
+                ` : ''}
+                <button class="btn-icon danger js-delete-request" data-id="${r.id}" title="Удалить заявку">🗑️</button>
             </td>
         </tr>
     `).join('');
 
+    // Перепривязываем обработчики событий (как было в вашем старом коде)
     tbody.removeEventListener('click', onTableClick);
     tbody.addEventListener('click', onTableClick);
     
