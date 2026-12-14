@@ -1,4 +1,7 @@
 const API = '/api/write-offs';
+let currentReportDetails = [];
+let reportPage = 1;
+const reportPerPage = 25;
 
 async function loadDepartmentsForFilter() {
     try {
@@ -298,57 +301,93 @@ async function loadReport() {
             html += '<p style="color:#888; margin-bottom: 2rem;">Нет данных</p>';
         }
 
-        // 3. Детализация
+        // 3. Детализация (сюда будем рендерить таблицу с пагинацией)
         html += `<h3 class="report-title" style="margin-top: 2rem;">Детализация всех списаний за ${year} год</h3>`;
-        html += `<div class="table-wrapper"><table class="modern-table" style="table-layout: fixed; width: 100%;">
-                    <thead><tr>
-                        <th style="width: 5%;">ID</th>
-                        <th style="width: 10%;">Дата</th>
-                        <th style="width: 10%;">Код</th>
-                        <th style="width: 22%;">Наименование</th>
-                        <th style="width: 5%; text-align: center;">Кол-во</th>
-                        <th style="width: 10%;">Оборудование</th>
-                        <th style="width: 10%;">Запросил</th>
-                        <th style="width: 10%;">Статус</th>
-                        <th style="width: 18%;">Комментарий</th>
-                    </tr></thead><tbody>`;
-                    
-        const statusMap = { 'pending': 'Ожидает', 'approved': 'Подтверждено', 'rejected': 'Отклонено' };
-        
-        if (data.details && data.details.length) {
-            data.details.forEach(r => {
-                const reqDate = new Date(r.requested_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }).split(',')[0]; // Только дата
-                html += `<tr>
-                    <td class="text-muted">#${r.id}</td>
-                    <td style="font-size: 0.8rem;">${reqDate}</td>
-                    <td><span class="type-badge">${escapeHtml(r.item_code)}</span></td>
-                    <td>
-                        <div class="item-name">${escapeHtml(r.item_name)}</div>
-                        <div class="item-model">${escapeHtml(r.model || '—')}</div>
-                    </td>
-                    <td style="text-align: center;"><b>${r.quantity}</b> <br><span style="font-size:0.7rem; color:#666;">${escapeHtml(r.unit)}</span></td>
-                    <td style="font-size: 0.8rem;">${escapeHtml(r.equipment_name || '—')}</td>
-                    <td>
-                        <div class="user-info">${escapeHtml(r.requester_display_name || r.requested_by)}</div>
-                    </td>
-                    <td>
-                        <span class="status-badge ${r.status}">${statusMap[r.status] || r.status}</span>
-                    </td>
-                    <td style="font-size: 0.75rem; color: #555; white-space: normal; word-wrap: break-word;">
-                        ${escapeHtml(r.comment || '—')}
-                    </td>
-                </tr>`;
-            });
-            html += '</tbody></table></div>';
-        } else {
-            html += '<tr><td colspan="9" style="text-align: center; padding: 2rem;">Нет записей за этот год.</td></tr></tbody></table></div>';
-        }
+        html += `<div id="reportDetailsContainer"></div>`;
 
         reportArea.innerHTML = html;
+
+        // Сохраняем данные и запускаем рендер
+        currentReportDetails = data.details || [];
+        reportPage = 1;
+        renderReportDetails();
+
     } catch (e) {
         console.error(e);
         reportArea.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Ошибка загрузки отчёта</div>`;
-        showToast('Ошибка загрузки отчёта', 'error');
+        if (typeof showToast === 'function') showToast('Ошибка загрузки отчёта', 'error');
+    }
+}
+
+async function loadReport() {
+    const year = document.getElementById('reportYear').value;
+    const reportArea = document.getElementById('reportArea');
+    if (!reportArea) return;
+    
+    reportArea.innerHTML = '<div style="padding:2rem; text-align:center; color:#888;">⏳ Формирование отчета...</div>';
+
+    try {
+        const res = await fetch(`${API}/report?year=${year}`, { headers: authHeaders() });
+        if (!res.ok) throw new Error('Ошибка загрузки отчёта');
+        const data = await res.json();
+
+        // 1. Сводка по месяцам
+        let html = `<h3 class="report-title">${year} год — сводка по месяцам</h3>`;
+        html += `<div class="table-wrapper" style="margin-bottom: 2rem;"><table class="modern-table" style="table-layout: fixed;">
+                    <thead><tr>
+                        <th style="width: 33%;">Месяц</th>
+                        <th style="width: 33%; text-align: center;">Списано единиц</th>
+                        <th style="width: 33%; text-align: center;">Заявок</th>
+                    </tr></thead><tbody>`;
+        const months = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+        
+        if (data.monthly && data.monthly.length) {
+            data.monthly.forEach(m => {
+                html += `<tr>
+                    <td><b>${months[parseInt(m.month)-1]}</b></td>
+                    <td style="text-align: center; color: var(--danger); font-weight: 600;">${m.total_quantity}</td>
+                    <td style="text-align: center;">${m.count_requests}</td>
+                </tr>`;
+            });
+        } else {
+            html += '<tr><td colspan="3" style="text-align: center; padding: 2rem;">Нет данных за этот год</td></tr>';
+        }
+        html += '</tbody></table></div>';
+
+        // 2. По оборудованию (в виде красивых плашек)
+        html += `<h3 class="report-title">Расход по оборудованию</h3>`;
+        if (data.byEquipment && data.byEquipment.length) {
+            html += `<div class="equip-grid">`;
+            data.byEquipment.forEach(e => {
+                html += `
+                    <div class="equip-card">
+                        <div class="equip-name">${escapeHtml(e.equipment || 'Без указания')}</div>
+                        <div class="equip-stats">
+                            <span class="badge badge-danger">${e.total_quantity} ед.</span>
+                            <span class="badge badge-light">${e.count_requests} заявок</span>
+                        </div>
+                    </div>`;
+            });
+            html += `</div>`;
+        } else {
+            html += '<p style="color:#888; margin-bottom: 2rem;">Нет данных</p>';
+        }
+
+        // 3. Детализация (сюда будем рендерить таблицу с пагинацией)
+        html += `<h3 class="report-title" style="margin-top: 2rem;">Детализация всех списаний за ${year} год</h3>`;
+        html += `<div id="reportDetailsContainer"></div>`;
+
+        reportArea.innerHTML = html;
+
+        // Сохраняем данные и запускаем рендер
+        currentReportDetails = data.details || [];
+        reportPage = 1;
+        renderReportDetails();
+
+    } catch (e) {
+        console.error(e);
+        reportArea.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Ошибка загрузки отчёта</div>`;
+        if (typeof showToast === 'function') showToast('Ошибка загрузки отчёта', 'error');
     }
 }
 
