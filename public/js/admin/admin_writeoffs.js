@@ -282,7 +282,7 @@ async function loadReport() {
         }
         html += '</tbody></table></div>';
 
-        // 2. По оборудованию (в виде красивых плашек)
+        // 2. По оборудованию
         html += `<h3 class="report-title">Расход по оборудованию</h3>`;
         if (data.byEquipment && data.byEquipment.length) {
             html += `<div class="equip-grid">`;
@@ -301,13 +301,12 @@ async function loadReport() {
             html += '<p style="color:#888; margin-bottom: 2rem;">Нет данных</p>';
         }
 
-        // 3. Детализация (сюда будем рендерить таблицу с пагинацией)
+        // 3. Контейнер для детализации
         html += `<h3 class="report-title" style="margin-top: 2rem;">Детализация всех списаний за ${year} год</h3>`;
         html += `<div id="reportDetailsContainer"></div>`;
 
         reportArea.innerHTML = html;
 
-        // Сохраняем данные и запускаем рендер
         currentReportDetails = data.details || [];
         reportPage = 1;
         renderReportDetails();
@@ -317,6 +316,95 @@ async function loadReport() {
         reportArea.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Ошибка загрузки отчёта</div>`;
         if (typeof showToast === 'function') showToast('Ошибка загрузки отчёта', 'error');
     }
+}
+
+function renderReportDetails() {
+    const container = document.getElementById('reportDetailsContainer');
+    if (!container) return;
+
+    if (currentReportDetails.length === 0) {
+        container.innerHTML = `<div class="table-wrapper"><table class="modern-table"><tr><td style="text-align:center; padding:2rem;">Нет записей за этот год.</td></tr></table></div>`;
+        return;
+    }
+
+    const totalPages = Math.ceil(currentReportDetails.length / reportPerPage);
+    if (reportPage > totalPages) reportPage = totalPages;
+    if (reportPage < 1) reportPage = 1;
+
+    const startIdx = (reportPage - 1) * reportPerPage;
+    const endIdx = startIdx + reportPerPage;
+    const pageData = currentReportDetails.slice(startIdx, endIdx);
+
+    const statusMap = { 'pending': 'Ожидает', 'approved': 'Подтверждено', 'rejected': 'Отклонено' };
+
+    let tableHtml = `
+        <div class="table-wrapper">
+            <table class="modern-table" style="table-layout: fixed; width: 100%;">
+                <thead><tr>
+                    <th style="width: 5%;">ID</th>
+                    <th style="width: 10%;">Дата</th>
+                    <th style="width: 10%;">Код</th>
+                    <th style="width: 22%;">Наименование</th>
+                    <th style="width: 5%; text-align: center;">Кол-во</th>
+                    <th style="width: 10%;">Оборудование</th>
+                    <th style="width: 10%;">Запросил</th>
+                    <th style="width: 10%;">Статус</th>
+                    <th style="width: 18%;">Комментарий</th>
+                </tr></thead>
+                <tbody>
+    `;
+
+    pageData.forEach(r => {
+        const reqDate = new Date(r.requested_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }).split(',')[0];
+        tableHtml += `<tr>
+            <td class="text-muted">#${r.id}</td>
+            <td style="font-size: 0.8rem;">${reqDate}</td>
+            <td><span class="type-badge">${escapeHtml(r.item_code)}</span></td>
+            <td>
+                <div class="item-name">${escapeHtml(r.item_name)}</div>
+                <div class="item-model">${escapeHtml(r.model || '—')}</div>
+            </td>
+            <td style="text-align: center;"><b>${r.quantity}</b> <br><span style="font-size:0.7rem; color:#666;">${escapeHtml(r.unit)}</span></td>
+            <td style="font-size: 0.8rem;">${escapeHtml(r.equipment_name || '—')}</td>
+            <td>
+                <div class="user-info">${escapeHtml(r.requester_display_name || r.requested_by)}</div>
+            </td>
+            <td>
+                <span class="status-badge ${r.status}">${statusMap[r.status] || r.status}</span>
+            </td>
+            <td style="font-size: 0.75rem; color: #555; white-space: normal; word-wrap: break-word;">
+                ${escapeHtml(r.comment || '—')}
+            </td>
+        </tr>`;
+    });
+
+    tableHtml += `</tbody></table></div>`;
+
+    let paginationHtml = `
+        <div class="pagination-bar" style="margin-top: 1rem; margin-bottom: 0;">
+            <button class="btn btn-outline btn-sm" id="btnReportPrev" ${reportPage <= 1 ? 'disabled' : ''}>◀ Назад</button>
+            <span id="reportPageInfo" style="font-weight:600; font-size:0.9rem; color:var(--text-secondary);">Стр. ${reportPage} из ${totalPages}</span>
+            <button class="btn btn-outline btn-sm" id="btnReportNext" ${reportPage >= totalPages ? 'disabled' : ''}>Вперед ▶</button>
+        </div>
+    `;
+
+    container.innerHTML = tableHtml + paginationHtml;
+
+    document.getElementById('btnReportPrev')?.addEventListener('click', () => {
+        if (reportPage > 1) {
+            reportPage--;
+            renderReportDetails();
+            document.getElementById('reportDetailsContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    });
+
+    document.getElementById('btnReportNext')?.addEventListener('click', () => {
+        if (reportPage < totalPages) {
+            reportPage++;
+            renderReportDetails();
+            document.getElementById('reportDetailsContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    });
 }
 
 function bindUIEvents() {
