@@ -725,6 +725,144 @@ input[list]::-moz-list-arrow {
     display: none;
 }
 
+/* ============ СТРАНИЦА УПРАВЛЕНИЯ СПИСАНИЯМИ ============ */
+
+/* Карточка фильтров */
+.filters-card {
+    background: var(--card-bg);
+    padding: 1rem 1.2rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+    margin-bottom: 1.5rem;
+}
+
+.filters-card .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex: 1 1 120px;
+}
+
+.filters-card label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.filters-card .filter-input,
+.filters-card .filter-select {
+    padding: 0.5rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    background: #fafbfc;
+    transition: border-color 0.2s;
+}
+
+.filters-card .filter-input:focus,
+.filters-card .filter-select:focus {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.filters-card .filter-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+/* Современная таблица */
+.modern-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.modern-table th {
+    background: #f8fafc;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+}
+
+.modern-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #eef1f5;
+    vertical-align: middle;
+}
+
+.modern-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+/* Вспомогательные стили для ячеек */
+.text-muted { color: #888; font-size: 0.8rem; }
+.item-name { font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.item-model { font-size: 0.75rem; color: #888; }
+.user-info { font-weight: 500; margin-bottom: 2px; }
+.date-info { font-size: 0.72rem; color: #888; }
+
+/* Бейджи статусов */
+.status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+.status-badge.pending {
+    background: #fef08a;
+    color: #854d0e;
+}
+
+.status-badge.approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-badge.rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Кнопки действий в таблице */
+.btn-icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 0.3rem;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+
+.btn-icon:hover {
+    background: #eef1f5;
+}
+
+.btn-icon.success { color: var(--success); }
+.btn-icon.danger { color: var(--danger); }
+
+.actions-cell {
+    text-align: right;
+    white-space: nowrap;
+}
+
 /* ============ МОБИЛЬНАЯ ВЕРСИЯ (Drawer) ============ */
 @media (max-width: 1024px) {
     .layout-split {
