@@ -99,10 +99,12 @@ function renderTable(requests) {
                 <div class="user-info">${escapeHtml(r.requester_display_name || r.requested_by)}</div>
                 <div class="date-info">${new Date(r.requested_at).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })}</div>
             </td>
-            <td>
+             <td>
                 <span class="status-badge ${r.status}">${statusMap[r.status] || r.status}</span>
             </td>
-                        <td title="${escapeHtml(r.comment || '')}" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: #555;">
+            <td title="${escapeHtml(r.comment || '')}" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: #555;">
+                ${escapeHtml(r.comment || '—')}
+            </td>
             <td class="actions-cell">
                 ${r.status === 'pending' ? `
                     <button class="btn-icon success js-resolve" data-id="${r.id}" data-status="approved" title="Подтвердить">✅</button>
