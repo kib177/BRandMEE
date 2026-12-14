@@ -58,6 +58,7 @@ function injectMenu() {
     </div>
 
     <div class="drawer-footer">
+    <a href="/profile.html" class="drawer-item"><span class="icon">👤</span> Личный кабинет</a>
       <button class="drawer-item" id="drawerProfileBtn"><span class="icon">⚙️</span> Настройки профиля</button>
       <button class="btn-logout-drawer" id="drawerLogoutBtn" style="display:none;">Выйти из системы</button>
     </div>
