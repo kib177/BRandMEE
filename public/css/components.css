@@ -945,6 +945,96 @@ input[list]::-moz-list-arrow {
     overflow-wrap: break-word;
 }
 
+/* ============ ЛИЧНЫЙ КАБИНЕТ ============ */
+.profile-header-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    margin-bottom: 2rem;
+    margin-top: 1rem;
+}
+
+.profile-avatar {
+    width: 70px;
+    height: 70px;
+    background: var(--accent);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.profile-info h1 {
+    font-size: 1.5rem;
+    color: var(--primary);
+    margin: 0 0 0.3rem 0;
+}
+
+.profile-info p {
+    color: var(--text-secondary);
+    margin: 0;
+    text-transform: capitalize;
+}
+
+.section-title {
+    font-size: 1.1rem;
+    color: var(--primary);
+    margin-bottom: 1rem;
+    margin-top: 2rem;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.dash-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+}
+
+.dash-icon {
+    position: absolute;
+    right: 1rem;
+    top: 1rem;
+    font-size: 2rem;
+    opacity: 0.15;
+}
+
+.dash-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.1;
+    margin-bottom: 0.3rem;
+}
+
+.dash-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+}
+
+.dash-card.warning .dash-value { color: #d97706; }
+.dash-card.success .dash-value { color: var(--success); }
+.dash-card.danger .dash-value { color: var(--danger); }
+
 /* ============ МОБИЛЬНАЯ ВЕРСИЯ (Drawer) ============ */
 @media (max-width: 1024px) {
     .layout-split {
