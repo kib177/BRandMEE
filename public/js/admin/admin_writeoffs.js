@@ -102,7 +102,7 @@ function renderTable(requests) {
             <td>
                 <span class="status-badge ${r.status}">${statusMap[r.status] || r.status}</span>
             </td>
-            <td title="${escapeHtml(r.comment || '')}" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            <td title="${escapeHtml(r.comment || '')}" style="max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                 ${escapeHtml(r.comment || '—')}
             </td>
             <td class="actions-cell">
