@@ -85,7 +85,6 @@ function renderTable(requests) {
 
     tbody.innerHTML = requests.map(r => `
         <tr>
-            <td class="text-muted">#${r.id}</td>
             <td><span class="type-badge">${escapeHtml(r.item_code)}</span></td>
             <td>
                 <div class="item-name">${escapeHtml(r.item_name)}</div>
