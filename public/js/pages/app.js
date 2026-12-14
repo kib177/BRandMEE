@@ -389,18 +389,19 @@ async function openBulkWriteOffModal(codes) {
         const item = inventory.find(i => i.code === code);
         if (!item) continue;
         
-        html += `
+                html += `
             <tr>
                 <td>
-                    <b>${escapeHtml(item.code)}</b><br>
-                    <span style="font-size:0.8rem; color:#555;">${escapeHtml(item.name)}</span>
+                    <b style="font-size: 0.8rem;">${escapeHtml(item.code)}</b><br>
+                    <span style="font-size:0.7rem; color:#555;">${escapeHtml(item.name)}</span>
                 </td>
                 <td>
-                    <input type="number" class="bulk-qty-input" data-code="${escapeHtml(item.code)}" 
-                           value="1" min="0.01" max="${item.quantity}" step="0.01"
-                           style="width: 80px; padding: 0.3rem; text-align: center;">
-                    <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Макс: ${item.quantity}</div>
+                    <input type="number" class="bulk-qty-input" data-code="${item.code}" 
+                           value="${isOutOfStock ? 0 : 1}" min="${isOutOfStock ? 0 : 0.01}" max="${item.quantity}" step="0.01"
+                           style="width: 50px; padding: 0.2rem; text-align: center; font-size: 0.8rem;" ${isOutOfStock ? 'disabled' : ''}>
+                    <div style="font-size: 0.6rem; color: #888; margin-top: 2px;">Макс: ${item.quantity}</div>
                 </td>
+                <td style="font-size: 0.7rem;">${escapeHtml(item.unit)}</td>
             </tr>
         `;
     }
