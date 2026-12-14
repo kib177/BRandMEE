@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Личный кабинет</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/burger.css">
+    <link rel="stylesheet" href="/css/mobile.css">
+    <link rel="manifest" href="/manifest.json">
+</head>
+<body>
+
+<main class="main-container" style="max-width: 1200px;">
+    
+    <!-- Шапка профиля -->
+    <div class="profile-header-card">
+        <div class="profile-avatar" id="profileAvatar">А</div>
+        <div class="profile-info">
+            <h1 id="profileName">Загрузка...</h1>
+            <p id="profileRole">Роль: ...</p>
+        </div>
+        <button class="btn btn-outline" onclick="openProfileModal()">⚙️ Настройки</button>
+    </div>
+
+    <!-- Моя личная статистика -->
+    <h3 class="section-title">Моя статистика</h3>
+    <div class="dashboard-grid">
+        <div class="dash-card">
+            <div class="dash-icon">📝</div>
+            <div class="dash-value" id="myTotalReq">0</div>
+            <div class="dash-label">Всего заявок</div>
+        </div>
+        <div class="dash-card warning">
+            <div class="dash-icon">⏳</div>
+            <div class="dash-value" id="myPendingReq">0</div>
+            <div class="dash-label">В ожидании</div>
+        </div>
+        <div class="dash-card success">
+            <div class="dash-icon">✅</div>
+            <div class="dash-value" id="myApprovedReq">0</div>
+            <div class="dash-label">Подтверждено</div>
+        </div>
+        <div class="dash-card">
+            <div class="dash-icon">📦</div>
+            <div class="dash-value" id="myItems">0</div>
+            <div class="dash-label">Списано единиц</div>
+        </div>
+    </div>
+
+    <!-- Блок для руководителей (скрывается для обычных юзеров) -->
+    <div id="managerSection" style="display: none;">
+        <h3 class="section-title">Общая статистика</h3>
+        <div class="dashboard-grid">
+            <div class="dash-card danger">
+                <div class="dash-icon">⚠️</div>
+                <div class="dash-value" id="globalPending">0</div>
+                <div class="dash-label">Ждут подтверждения</div>
+            </div>
+            <div class="dash-card">
+                <div class="dash-icon">📉</div>
+                <div class="dash-value" id="globalWrittenOff">0</div>
+                <div class="dash-label">Всего списано</div>
+            </div>
+            <div class="dash-card">
+                <div class="dash-icon">🏭</div>
+                <div class="dash-value" id="invItems">0</div>
+                <div class="dash-label">Позиций на складе</div>
+            </div>
+            <div class="dash-card">
+                <div class="dash-icon">📐</div>
+                <div class="dash-value" id="invQty">0</div>
+                <div class="dash-label">Остаток (шт/м)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Последние действия -->
+    <div class="card" style="margin-top: 2rem;">
+        <h3 class="section-title" style="margin-top: 0;">Мои последние заявки</h3>
+        <div class="table-wrapper">
+            <table class="modern-table" id="recentTable">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Код</th>
+                        <th>Наименование</th>
+                        <th style="text-align: center;">Кол-во</th>
+                        <th>Оборудование</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<!-- Модалка профиля (просто чтобы работала кнопка) -->
+<div class="modal-overlay hidden" id="profileModalOverlay" style="z-index: 999;">
+    <!-- Здесь ваша старая модалка профиля -->
+</div>
+
+<script src="/js/utils/dom.js"></script>
+<script src="/js/utils/auth.js"></script>
+<script src="/js/components/profile-ui.js"></script>
+<script src="/js/components/layout.js"></script>
+<script src="/js/pages/profile.js"></script>
+</body>
+</html>
