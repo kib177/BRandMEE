@@ -102,9 +102,7 @@ function renderTable(requests) {
             <td>
                 <span class="status-badge ${r.status}">${statusMap[r.status] || r.status}</span>
             </td>
-            <td title="${escapeHtml(r.comment || '')}" style="max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                ${escapeHtml(r.comment || '—')}
-            </td>
+                        <td title="${escapeHtml(r.comment || '')}" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: #555;">
             <td class="actions-cell">
                 ${r.status === 'pending' ? `
                     <button class="btn-icon success js-resolve" data-id="${r.id}" data-status="approved" title="Подтвердить">✅</button>
