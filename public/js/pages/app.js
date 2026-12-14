@@ -358,6 +358,60 @@ function updateDate() {
     });
 }
 
+// ========== МАССОВОЕ СПИСАНИЕ ==========
+async function openBulkWriteOffModal(codes) {
+    const overlay = document.getElementById('bulkWriteOffOverlay');
+    const tbody = document.getElementById('bulkWriteOffItemsBody');
+    const equipSelect = document.getElementById('bulkWriteOffEquipment');
+    
+    if (!overlay || !tbody || !equipSelect) return;
+
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Загрузка...</td></tr>';
+    overlay.classList.remove('hidden');
+
+    // 1. Загружаем оборудование (если еще не загружено)
+    if (equipSelect.options.length <= 1) {
+        try {
+            const res = await fetch('/api/directories/equipment', {
+                headers: { 'Authorization': `Bearer ${getToken()}` }
+            });
+            if (res.ok) {
+                const equips = await res.json();
+                equipSelect.innerHTML = '<option value="">— Выберите оборудование —</option>' + 
+                    equips.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    // 2. Формируем список выбранных позиций
+    let html = '';
+    for (const code of codes) {
+        const item = inventory.find(i => i.code === code);
+        if (!item) continue;
+        
+        html += `
+            <tr>
+                <td>
+                    <b>${escapeHtml(item.code)}</b><br>
+                    <span style="font-size:0.8rem; color:#555;">${escapeHtml(item.name)}</span>
+                </td>
+                <td>
+                    <input type="number" class="bulk-qty-input" data-code="${escapeHtml(item.code)}" 
+                           value="1" min="0.01" max="${item.quantity}" step="0.01"
+                           style="width: 80px; padding: 0.3rem; text-align: center;">
+                    <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Макс: ${item.quantity}</div>
+                </td>
+                <td>${escapeHtml(item.unit)}</td>
+            </tr>
+        `;
+    }
+    tbody.innerHTML = html;
+    
+    // Очищаем комментарий
+    const commentEl = document.getElementById('bulkWriteOffComment');
+    if (commentEl) commentEl.value = '';
+}
+
 // ========== СТАРТ ==========
 (async function init() {
     if (typeof loadDirectoriesForForm === 'function') await loadDirectoriesForForm();
