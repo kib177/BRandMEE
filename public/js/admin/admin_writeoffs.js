@@ -104,12 +104,14 @@ function renderTable(requests) {
             <td title="${escapeHtml(r.comment || '')}" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: #555;">
                 ${escapeHtml(r.comment || '—')}
             </td>
-            <td class="actions-cell">
-                ${r.status === 'pending' ? `
-                    <button class="btn-icon success js-resolve" data-id="${r.id}" data-status="approved" title="Подтвердить">✅</button>
-                    <button class="btn-icon danger js-resolve" data-id="${r.id}" data-status="rejected" title="Отклонить">❌</button>
-                ` : ''}
-                <button class="btn-icon danger js-delete-request" data-id="${r.id}" title="Удалить заявку">🗑️</button>
+                        <td class="actions-cell">
+                <div class="actions-wrapper">
+                    ${r.status === 'pending' ? `
+                        <button class="btn-icon success js-resolve" data-id="${r.id}" data-status="approved" title="Подтвердить">✅</button>
+                        <button class="btn-icon danger js-resolve" data-id="${r.id}" data-status="rejected" title="Отклонить">❌</button>
+                    ` : ''}
+                    <button class="btn-icon danger js-delete-request" data-id="${r.id}" title="Удалить заявку">🗑️</button>
+                </div>
             </td>
         </tr>
     `).join('');
