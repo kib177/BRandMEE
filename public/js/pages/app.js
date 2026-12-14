@@ -401,7 +401,6 @@ async function openBulkWriteOffModal(codes) {
                            style="width: 80px; padding: 0.3rem; text-align: center;">
                     <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Макс: ${item.quantity}</div>
                 </td>
-                <td>${escapeHtml(item.unit)}</td>
             </tr>
         `;
     }
