@@ -134,73 +134,110 @@ router.get('/', authMiddleware, requireRole('admin', 'moderator', 'storekeeper')
 
 // Пакетное создание заявок на списание
 router.post('/batch', authMiddleware, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { items, equipment_id, comment } = req.body;
-    
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ error: 'Список позиций пуст' });
+  const { items, equipment_id, comment } = req.body;
+
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: 'Список позиций пуст' });
+  }
+
+  // 1. Валидация и группировка дубликатов до открытия транзакции
+  const groupedItems = new Map();
+  for (const rawItem of items) {
+    const code = String(rawItem?.code || '').trim();
+    const qty = Number(rawItem?.quantity);
+
+    if (!code) {
+      return res.status(400).json({ error: 'Указан пустой код позиции' });
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+      return res.status(400).json({ error: `Некорректное количество для позиции ${code}` });
     }
 
-    await client.query('BEGIN');
-    const createdIds = [];
-    const emailItems = [];
-    
-    const requesterName = req.user.display_name || req.user.username || 'сотрудник';
+    groupedItems.set(code, (groupedItems.get(code) || 0) + qty);
+  }
 
-    for (const itemData of items) {
-      const { code, quantity } = itemData;
-      
-      // 1. Блокируем строку инвентаря для безопасности
-      const itemRes = await client.query(
-        'SELECT name, unit, quantity, department_id FROM inventory WHERE code = $1 LIMIT 1 FOR UPDATE', 
-        [code]
-      );
-      
-      if (itemRes.rows.length === 0) {
+  // 2. Сортировка по коду для предотвращения Deadlock
+  const sortedCodes = Array.from(groupedItems.keys()).sort();
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 3. Блокируем все нужные строки одним запросом в строго заданном порядке
+    const invRes = await client.query(
+      `SELECT code, name, unit, quantity, department_id 
+       FROM inventory 
+       WHERE code = ANY($1::text[]) 
+       ORDER BY code 
+       FOR UPDATE`,
+      [sortedCodes]
+    );
+
+    const inventoryMap = new Map(invRes.rows.map(row => [row.code, row]));
+
+    // Проверяем, что все позиции найдены
+    for (const code of sortedCodes) {
+      if (!inventoryMap.has(code)) {
         throw new Error(`Позиция ${code} не найдена`);
       }
-      
-      const item = itemRes.rows[0];
-      
-      // 2. Считаем, сколько уже находится в ожидании (pending) для этой позиции в этом отделе
-      const pendingRes = await client.query(
-        `SELECT COALESCE(SUM(quantity), 0) AS pending_qty 
-         FROM write_offs 
-         WHERE item_code = $1 AND department_id = $2 AND status = 'pending'`,
-        [code, item.department_id]
-      );
-      
-      const pendingQty = Number(pendingRes.rows[0].pending_qty);
-      const availableQty = item.quantity - pendingQty; // Реальный доступный остаток
-      
-      if (quantity <= 0) {
-        throw new Error(`Некорректное количество для ${item.name}`);
-      }
-      
-      // 3. Проверяем, хватает ли свободного остатка
-      if (quantity > availableQty) {
-        throw new Error(`Недостаточно свободного остатка для ${item.name}. Всего на складе: ${item.quantity}, в ожидании: ${pendingQty}. Доступно для списания: ${availableQty}`);
+    }
+
+    // 4. Получаем все pending-остатки одним запросом
+    const pendingRes = await client.query(
+      `SELECT item_code, department_id, COALESCE(SUM(quantity), 0) AS pending_qty 
+       FROM write_offs 
+       WHERE item_code = ANY($1::text[]) AND status = 'pending' 
+       GROUP BY item_code, department_id`,
+      [sortedCodes]
+    );
+
+    const pendingMap = new Map(
+      pendingRes.rows.map(row => [`${row.item_code}:${row.department_id}`, Number(row.pending_qty)])
+    );
+
+    const createdIds = [];
+    const emailItems = [];
+    const requesterName = req.user.display_name || req.user.username || 'сотрудник';
+
+    // 5. Проверяем остатки и создаем заявки
+    for (const code of sortedCodes) {
+      const item = inventoryMap.get(code);
+      const requestedQty = groupedItems.get(code);
+      const totalQty = Number(item.quantity);
+      const pendingQty = pendingMap.get(`${code}:${item.department_id}`) || 0;
+      const availableQty = totalQty - pendingQty;
+
+      if (requestedQty > availableQty) {
+        throw new Error(
+          `Недостаточно свободного остатка для ${item.name}. Всего на складе: ${totalQty}, в ожидании: ${pendingQty}. Доступно для списания: ${availableQty}`
+        );
       }
 
-      // 4. Создаем заявку
-      const result = await client.query(`
-        INSERT INTO write_offs (item_code, department_id, item_name, equipment_id, quantity, unit, requested_by, comment, status)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending')
-        RETURNING id
-      `, [code, item.department_id, item.name, equipment_id || null, quantity, item.unit, requesterName, comment || '']);
-      
+      const result = await client.query(
+        `INSERT INTO write_offs 
+          (item_code, department_id, item_name, equipment_id, quantity, unit, requested_by, comment, status) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending') 
+         RETURNING id`,
+        [code, item.department_id, item.name, equipment_id || null, requestedQty, item.unit, requesterName, comment || '']
+      );
+
       createdIds.push(result.rows[0].id);
-      
-      emailItems.push({
-          code: code,
-          name: item.name,
-          quantity: quantity,
-          unit: item.unit
-      });
+      emailItems.push({ code, name: item.name, quantity: requestedQty, unit: item.unit });
     }
 
     await client.query('COMMIT');
+    
+    // Здесь отправка email (строго после COMMIT!) и ответ клиенту
+    // res.json({ success: true, ids: createdIds });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    // Обработка ошибки (например, 400 для бизнес-ошибок и 500 для системных)
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
     
     // ==========================================
     // ОТПРАВКА ОДНОГО ОБЩЕГО ПИСЬМА АДМИНАМ
