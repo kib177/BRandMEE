@@ -15,12 +15,19 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ error: 'Имя пользователя и пароль обязательны' });
   }
   try {
-    const result = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
+    // ИСПРАВЛЕНИЕ: Ищем пользователя без учета регистра (LOWER) и убираем пробелы (trim)
+    const result = await pool.query(
+      'SELECT * FROM users WHERE LOWER(username) = LOWER($1)', 
+      [username.trim()]
+    );
     const user = result.rows[0];
+    
     if (!user) {
       return res.status(401).json({ error: 'Неверное имя пользователя или пароль' });
     }
-    if (!bcrypt.compareSync(password, user.password_hash)) {
+    
+    // ИСПРАВЛЕНИЕ: Убираем пробелы у введенного пароля перед проверкой
+    if (!bcrypt.compareSync(password.trim(), user.password_hash)) {
       return res.status(401).json({ error: 'Неверное имя пользователя или пароль' });
     }
 
@@ -30,7 +37,17 @@ router.post('/login', async (req, res) => {
     };
     const token = jwt.sign(payload, JWT_SECRET, { expiresIn: TOKEN_EXPIRES_IN });
 
-    res.json({ token, user: { id: user.id, username: user.username, role: user.role, department_id: user.department_id, email: user.email, display_name: user.display_name } });
+    res.json({ 
+        token, 
+        user: { 
+            id: user.id, 
+            username: user.username, 
+            role: user.role, 
+            department_id: user.department_id, 
+            email: user.email, 
+            display_name: user.display_name 
+        } 
+    });
     
   } catch (err) {
     console.error(err);
@@ -71,7 +88,8 @@ router.put('/update-profile', authMiddleware, async (req, res) => {
     const user = userRes.rows[0];
     if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
 
-    if (!bcrypt.compareSync(currentPassword, user.password_hash)) {
+    // ИСПРАВЛЕНИЕ: Добавили .trim() для надежности
+    if (!bcrypt.compareSync(currentPassword.trim(), user.password_hash)) {
       return res.status(401).json({ error: 'Неверный текущий пароль' });
     }
 
@@ -81,11 +99,12 @@ router.put('/update-profile', authMiddleware, async (req, res) => {
 
     if (newUsername && newUsername !== user.username) {
       updates.push(`username = $${paramCount++}`);
-      values.push(newUsername);
+      values.push(newUsername.trim());
     }
     if (newPassword) {
       const salt = bcrypt.genSaltSync(10);
-      const hash = bcrypt.hashSync(newPassword, salt);
+      // ИСПРАВЛЕНИЕ: Добавили .trim()
+      const hash = bcrypt.hashSync(newPassword.trim(), salt);
       updates.push(`password_hash = $${paramCount++}`);
       values.push(hash);
     }
@@ -125,4 +144,5 @@ router.put('/update-profile', authMiddleware, async (req, res) => {
     res.status(500).json({ error: 'Ошибка обновления профиля' });
   }
 });
+
 module.exports = router;
