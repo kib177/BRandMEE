@@ -858,11 +858,16 @@ input[list]::-moz-list-arrow {
 .btn-icon.danger { color: var(--danger); }
 
 .actions-cell {
-    display: flex;             
-    justify-content: flex-end; 
+    text-align: right;
+    white-space: nowrap;
+    padding: 0.6rem 1rem;
+}
+
+.actions-wrapper {
+    display: flex;
+    justify-content: flex-end;
     align-items: center;
-    gap: 0.5rem;              
-    height: 100%;
+    gap: 0.5rem;
 }
 
 /* ============ МОБИЛЬНАЯ ВЕРСИЯ (Drawer) ============ */
