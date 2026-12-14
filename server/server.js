@@ -50,6 +50,7 @@ app.use('/api/directories', require('./routes/directories'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/mailing', require('./routes/mailing'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/profile', require('./routes/profile'));
 app.use('/api/labels', require('./routes/labels'));
 app.use('/api/backup', require('./routes/backup'));
 app.use('/api/incidents', require('./routes/incidents'));
