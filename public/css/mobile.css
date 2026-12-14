@@ -145,17 +145,6 @@
         font-size: 0.75rem;
     }
 
-    #requestsTable {
-        display: block;
-        overflow-x: auto;
-        max-width: 100%;
-    }
-
-    #requestsTable table {
-        min-width: 800px;
-        font-size: 0.8rem;
-    }
-
     #inventoryTable th:nth-child(3),
     #inventoryTable td:nth-child(3) {
         max-width: 140px;
@@ -274,7 +263,7 @@
             display: none;
         }
 
-        .table-wrapper table, #requestsTable table {
+        .table-wrapper table {
             min-width: 800px;
             font-size: 0.7rem;
         }
