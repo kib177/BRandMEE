@@ -2,6 +2,7 @@
 let inventory = [];
 let currentPage = 1;
 let totalPages = 1;
+let sortConfig = { key: null, direction: 'asc' };
 
 // ========== ЗАГРУЗКА ДАННЫХ ==========
 async function loadData() {
