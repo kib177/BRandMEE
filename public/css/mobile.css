@@ -11,6 +11,10 @@
         padding: 0.5rem;
     }
 
+    .hide-mobile {
+    display: none !important;
+}
+
     button, .btn, select, input, textarea {
         min-height: 38px;
         font-size: 14px;
