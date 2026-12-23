@@ -1,53 +1,68 @@
-// export.js – экспорт данных в Excel и CSV
-async function exportExcel(data) {
-    // Загружаем библиотеку XLSX, если её ещё нет
-    try {
-        await loadScript('/js/library/xlsx.full.min.js');
-    } catch (e) {
-        showToast('Ошибка загрузки библиотеки Excel', 'error');
-        return;
-    }
+// export.js – экспорт данных в Excel и CSV (через сервер, все позиции)
 
-    const exportData = data.map(item => ({
-        'Код': item.code,
-        'Наименование': item.name,
-        'Модель': item.model,
-        'Тип': item.type_name || '',               // ← изменили
-        'Оборудование': item.equipment_name || '',  // ← изменили
-        'Расположение': item.location || '',
-        'Ед.изм.': item.unit,
-        'Количество': item.quantity,
-        'Дата': item.date
-    }));
-
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Склад');
-
-    XLSX.writeFile(wb, `sklad_${new Date().toISOString().slice(0, 10)}.xlsx`);
-    showToast('Экспорт в Excel выполнен');
+function getExportFilters() {
+    return {
+        search:      document.getElementById('searchInput')?.value.trim() || '',
+        type_id:     document.getElementById('filterType')?.value || '',
+        equipment:   document.getElementById('filterEquipment')?.value || '',
+        department_id: document.getElementById('filterDepartment')?.value || ''
+    };
 }
 
-function exportCSV(data) {
-    const headers = ['Код','Наименование','Модель','Тип','Оборудование','Расположение','Ед.изм.','Количество','Дата'];
-    const rows = data.map(i => [
-        i.code,
-        i.name,
-        i.model,
-        i.type_name || '',          // ← изменили
-        i.equipment_name || '',     // ← изменили
-        i.location || '',
-        i.unit,
-        i.quantity.toString().replace('.', ','),
-        i.date
-    ]);
-    const csv = [headers, ...rows]
-        .map(r => r.map(c => String(c).includes(';') ? `"${c}"` : c).join(';'))
-        .join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `sklad_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    showToast('Экспорт в CSV выполнен');
+async function exportExcel() {
+    const filters = getExportFilters();
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => { if (v) params.set(k, v); });
+
+    try {
+        if (typeof showToast === 'function') showToast('⏳ Формирование Excel...', 'info');
+        const res = await fetch(`/api/inventory/export-excel?${params}`, {
+            headers: { 'Authorization': `Bearer ${getToken()}` }
+        });
+        if (!res.ok) throw new Error('Ошибка экспорта');
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sklad_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        if (typeof showToast === 'function') showToast('✅ Excel-отчёт сохранён', 'success');
+    } catch (e) {
+        console.error(e);
+        if (typeof showToast === 'function') showToast('Ошибка экспорта: ' + e.message, 'error');
+    }
+}
+
+async function exportCSV() {
+    const filters = getExportFilters();
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => { if (v) params.set(k, v); });
+
+    try {
+        if (typeof showToast === 'function') showToast('⏳ Формирование CSV...', 'info');
+        const res = await fetch(`/api/inventory/export-csv?${params}`, {
+            headers: { 'Authorization': `Bearer ${getToken()}` }
+        });
+        if (!res.ok) throw new Error('Ошибка экспорта');
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sklad_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        if (typeof showToast === 'function') showToast('✅ CSV-отчёт сохранён', 'success');
+    } catch (e) {
+        console.error(e);
+        if (typeof showToast === 'function') showToast('Ошибка экспорта: ' + e.message, 'error');
+    }
 }
