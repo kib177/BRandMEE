@@ -210,6 +210,16 @@ router.get('/export-excel', authMiddleware, resolveDepartment, async (req, res) 
       params.push(`%${req.query.equipment}%`);
     }
 
+    if (req.query.search) {
+    query += ` AND (i.code ILIKE $${paramIndex} OR i.name ILIKE $${paramIndex} OR i.model ILIKE $${paramIndex})`;
+    params.push(`%${req.query.search}%`);
+    paramIndex++;
+}
+if (req.query.type_id) {
+    query += ` AND i.type_id = $${paramIndex++}`;
+    params.push(req.query.type_id);
+}
+
     query += ' ORDER BY i.updated_at DESC';
     const result = await pool.query(query, params);
 
@@ -236,6 +246,75 @@ router.get('/export-excel', authMiddleware, resolveDepartment, async (req, res) 
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Ошибка экспорта Excel' });
+  }
+});
+
+// ---------- GET /export-csv ----------
+router.get('/export-csv', authMiddleware, resolveDepartment, async (req, res) => {
+  try {
+    let query = `
+      SELECT i.code, i.name, i.model, i.location, i.unit, i.quantity,
+             TO_CHAR(i.date, 'DD.MM.YYYY') AS date,
+             pt.name AS type_name,
+             (SELECT STRING_AGG(e2.name, '; ' ORDER BY e2.name) 
+              FROM inventory_equipment ie 
+              JOIN equipment e2 ON ie.equipment_id = e2.id 
+              WHERE ie.inventory_code = i.code AND ie.department_id = i.department_id) AS equipment_name
+      FROM inventory i
+      LEFT JOIN part_types pt ON i.type_id = pt.id
+      WHERE 1=1
+    `;
+    const params = [];
+    let paramIndex = 1;
+
+    if (req.allowedDepartmentId) {
+      query += ` AND i.department_id = $${paramIndex++}`;
+      params.push(req.allowedDepartmentId);
+    }
+    if (req.query.search) {
+      query += ` AND (i.code ILIKE $${paramIndex} OR i.name ILIKE $${paramIndex} OR i.model ILIKE $${paramIndex})`;
+      params.push(`%${req.query.search}%`);
+      paramIndex++;
+    }
+    if (req.query.type_id) {
+      query += ` AND i.type_id = $${paramIndex++}`;
+      params.push(req.query.type_id);
+    }
+    if (req.query.equipment) {
+      query += ` AND EXISTS (
+        SELECT 1 FROM inventory_equipment ie 
+        JOIN equipment e2 ON ie.equipment_id = e2.id 
+        WHERE ie.inventory_code = i.code AND ie.department_id = i.department_id 
+        AND e2.name ILIKE $${paramIndex++}
+      )`;
+      params.push(`%${req.query.equipment}%`);
+    }
+
+    query += ' ORDER BY i.code ASC';
+    const result = await pool.query(query, params);
+
+    const headers = ['Код', 'Наименование', 'Модель', 'Тип', 'Оборудование', 'Расположение', 'Ед.изм.', 'Количество', 'Дата'];
+    const rows = result.rows.map(item => [
+      item.code, item.name, item.model || '', item.type_name || '',
+      item.equipment_name || '', item.location || '', item.unit, item.quantity, item.date
+    ]);
+
+    const csv = [headers, ...rows]
+      .map(row => row.map(c => {
+        let str = String(c);
+        if (str.includes(';') || str.includes('"') || str.includes('\n')) {
+          str = '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }).join(';'))
+      .join('\n');
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename=warehouse.csv');
+    res.send('\uFEFF' + csv);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Ошибка экспорта CSV' });
   }
 });
 
