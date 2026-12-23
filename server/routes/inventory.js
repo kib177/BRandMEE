@@ -64,7 +64,19 @@ router.get('/', authMiddleware, async (req, res) => {
     const limit = parseInt(req.query.limit, 10) || 50;
     const offset = (page - 1) * limit;
 
-    const { search, type_id, equipment, department_id } = req.query;
+    const { search, type_id, equipment, department_id, sort, direction } = req.query;
+
+// Белый список сортируемых колонок (защита от SQL-инъекций)
+const sortMap = {
+    code:     'i.code',
+    name:     'i.name',
+    model:    'i.model',
+    type:     'i.type_id',
+    quantity: 'i.quantity',
+    date:     'i.date'
+};
+const sortCol = sortMap[sort] || 'i.code';
+const sortDir = String(direction || 'asc').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
 
     let queryBase = `FROM inventory i WHERE 1=1`;
     let countBase = `FROM inventory i WHERE 1=1`;
@@ -144,8 +156,8 @@ router.get('/', authMiddleware, async (req, res) => {
           JOIN equipment eq ON ie.equipment_id = eq.id 
           WHERE ie.inventory_code = i.code AND ie.department_id = i.department_id
         ) as equipment_name
-      ${queryBase} 
-      ORDER BY i.code ASC 
+           ${queryBase} 
+      ORDER BY ${sortCol} ${sortDir} NULLS LAST
       LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
     
     const dataParams = [...params, limit, offset];
