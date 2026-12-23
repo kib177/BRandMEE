@@ -229,16 +229,16 @@ function bindEvents() {
     };
 
     const btnExportExcel = document.getElementById('btnExportExcel');
-    if (btnExportExcel) btnExportExcel.onclick = () => {
-        if (fileActionsMenu) fileActionsMenu.classList.add('hidden');
-        exportExcel(inventory);
-    };
+if (btnExportExcel) btnExportExcel.onclick = () => {
+    if (fileActionsMenu) fileActionsMenu.classList.add('hidden');
+    exportExcel();
+};
 
-    const btnExportCSV = document.getElementById('btnExportCSV');
-    if (btnExportCSV) btnExportCSV.onclick = () => {
-        if (fileActionsMenu) fileActionsMenu.classList.add('hidden');
-        exportCSV(inventory);
-    };
+const btnExportCSV = document.getElementById('btnExportCSV');
+if (btnExportCSV) btnExportCSV.onclick = () => {
+    if (fileActionsMenu) fileActionsMenu.classList.add('hidden');
+    exportCSV();
+};
 
     // === КНОПКИ ДЕЙСТВИЙ ===
     document.getElementById('btnAdd')?.addEventListener('click', () => requireAuth('add'));
