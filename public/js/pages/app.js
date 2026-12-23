@@ -10,13 +10,15 @@ async function loadData() {
     const equipVal = document.getElementById('filterEquipment')?.value || '';
     const deptVal = document.getElementById('filterDepartment')?.value || '';
 
-    const params = {
+        const params = {
         page: currentPage,
         limit: 50,
         search: searchVal,
         type_id: typeVal,
         equipment: equipVal,
-        department_id: deptVal
+        department_id: deptVal,
+        sort: sortConfig.key || '',
+        direction: sortConfig.direction || 'asc'
     };
 
     const tbody = document.getElementById('tableBody');
@@ -31,6 +33,7 @@ async function loadData() {
         totalPages = res.totalPages || 1;
         
         renderTable(inventory);
+        updateSortArrows();
         updatePaginationUI();
         updateStatsFromServer(res.stats);
     } catch (e) {
@@ -188,12 +191,18 @@ function bindEvents() {
     const btnNext = document.getElementById('btnNextPage');
     if (btnNext) btnNext.onclick = () => { if (currentPage < totalPages) { currentPage++; loadData(); } };
 
-    // === СОРТИРОВКА ===
+        // === СОРТИРОВКА (серверная) ===
     document.querySelectorAll('thead th[data-sort]').forEach(th => th.onclick = () => {
         const key = th.dataset.sort;
-        if (sortConfig.key === key) sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
-        else { sortConfig.key = key; sortConfig.direction = 'asc'; }
-        renderTable(inventory);
+        if (sortConfig.key === key) {
+            sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+        } else {
+            sortConfig.key = key;
+            sortConfig.direction = 'asc';
+        }
+        currentPage = 1;
+        loadData();
+        updateSortArrows();
     });
 
     // === МЕНЮ «ФАЙЛЫ» ===
@@ -494,6 +503,19 @@ document.getElementById('btnSubmitBulkWriteOff').onclick = async () => {
         btn.textContent = '📤 Отправить заявку';
     }
 };
+
+function updateSortArrows() {
+    document.querySelectorAll('thead th[data-sort]').forEach(th => {
+        th.classList.remove('sorted');
+        const arrow = th.querySelector('.sort-arrow');
+        if (!arrow) return;
+        arrow.textContent = '⇅';
+        if (th.dataset.sort === sortConfig.key) {
+            th.classList.add('sorted');
+            arrow.textContent = sortConfig.direction === 'asc' ? '↑' : '↓';
+        }
+    });
+}
 
 // ========== СТАРТ ==========
 (async function init() {
